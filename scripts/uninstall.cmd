@@ -1,0 +1,42 @@
+@echo off
+rem uninstall.cmd - remove d2pad on Windows without Git Bash: restore the original
+rem ijl11.dll from _orig\, delete ijl11o.dll and d2pad.ini.default. Keeps your
+rem d2pad.ini, the logs and _orig\. Run with the game closed.
+rem
+rem   uninstall.cmd [GAME_DIR]      (GAME_DIR found as in install.cmd)
+setlocal EnableExtensions EnableDelayedExpansion
+set "ORIG_SHA=5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec"
+set "HERE=%~dp0"
+if "%HERE:~-1%"=="\" set "HERE=%HERE:~0,-1%"
+
+set "GAME=%~1"
+if not defined GAME if exist "%HERE%\..\Game.exe" for %%I in ("%HERE%\..") do set "GAME=%%~fI"
+if not defined GAME if exist "%CD%\Game.exe" set "GAME=%CD%"
+if not defined GAME (echo uninstall: ERROR: Game.exe not found - run: uninstall.cmd "C:\path\to\Diablo II" & exit /b 1)
+if not exist "%GAME%\Game.exe" (echo uninstall: ERROR: "%GAME%" has no Game.exe & exit /b 1)
+
+tasklist /fi "imagename eq Game.exe" 2>nul | findstr /b /i "Game.exe" >nul && (echo uninstall: ERROR: Game.exe is running - close it first & exit /b 1)
+
+pushd "%GAME%" || exit /b 1
+if not exist _orig\ijl11.dll (echo uninstall: ERROR: _orig\ijl11.dll missing - nothing to restore from & goto :fail)
+call :sha _orig\ijl11.dll H
+if /i not "!H!"=="%ORIG_SHA%" (echo uninstall: ERROR: _orig\ijl11.dll SHA256 mismatch - refusing to restore & goto :fail)
+copy /y _orig\ijl11.dll ijl11.dll >nul || goto :fail
+call :sha ijl11.dll H
+if /i not "!H!"=="%ORIG_SHA%" (echo uninstall: ERROR: restored ijl11.dll SHA256 mismatch & goto :fail)
+if exist ijl11o.dll del /f ijl11o.dll
+if exist d2pad.ini.default del /f d2pad.ini.default
+echo uninstall: OK - ijl11.dll restored (%ORIG_SHA%), ijl11o.dll and d2pad.ini.default removed
+if exist d2pad.ini echo   kept: d2pad.ini (your settings)
+popd
+exit /b 0
+:fail
+popd
+exit /b 1
+
+:sha
+set "%2="
+for /f "skip=1 delims=" %%h in ('certutil -hashfile "%~1" SHA256 2^>nul') do if not defined %2 set "%2=%%h"
+if not defined %2 (echo uninstall: ERROR: certutil could not hash %~1 & set "%2=none")
+set "%2=!%2: =!"
+exit /b 0

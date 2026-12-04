@@ -1,0 +1,136 @@
+# How d2pad works
+
+d2pad is one 32-bit DLL in flat assembler. It runs inside `Game.exe`, reads an XInput pad, and drives the game through the game's **own** code paths (the map-click function, the hotkey command handlers, synthetic window messages), the way D2R handles a controller. It never edits the MPQs or the game DLLs on disk; the only in-memory code patch is the optional cursor hook.
+
+Everything here is specific to Diablo II LoD **1.13c** (D2Client.dll preferred base `6FAB0000`). All RVAs are relative to the module base and live, with comments, in [`src/inc/d2pad.inc`](../src/inc/d2pad.inc).
+
+## Source layout
+
+| File | Holds |
+|---|---|
+| `src/ijl11.asm` | PE/exports (6 forwarding thunks to `ijl11o.dll` with error fallbacks), `DllMain`, the worker thread (XInput poll, D2Client poll, subclass, tick post), `logf` (levels, rotation), event ring drain, `.data`, imports |
+| `src/inc/d2pad.inc` | All constants: build mode and version, timings, every 1.13c RVA / ordinal, struct offsets, the UI whitelist, action and button ids |
+| `src/inc/game.inc` | The main-thread tick `game_tick`, signature check, area tracking, failsafe, IAT hooks, `vkey`, `run_cmd`, the binding dispatcher, casts, auto-target, target lock, run approach, stick walking, `click_world` |
+| `src/inc/ui.inc` | UI mode: panel whitelist, target lists built from game data (grids, body slots, belt, stat buttons, skill icons, fixed buttons), snap navigation, free cursor, clicks, tabs, quick transfer, shop pacing, the shop's Yes/No prompt, Esc/NPC menu keys |
+| `src/inc/interact.inc` | Highlight + A interact, combat priority, item-label navigation (LB + right stick), stick pause, cursor parking |
+| `src/inc/menu.inc`, `menu_data.inc` | Out-of-game menus from the D2Win control list, name entry, menu failsafe |
+| `src/inc/cursor.inc` | Hidden in-game cursor (DrawCursor hook), mercenary panel command |
+| `src/inc/refill.inc` | Automatic belt refill |
+| `src/inc/items.inc` | `town_portal`, `merc_belt_1..4` |
+| `src/inc/picker.inc`, `picker_data.inc` | Skill picker on the game's skill list; refill / picker strings |
+| `src/inc/cfg.inc`, `cfg_data.inc` | `d2pad.ini` parser (settings table, bindings), log open / rotation, summary, version string, action and button name tables |
+| `src/inc/feature_data.inc` | Strings for the shop prompt, label navigation, run approach, town portal, mercenary potions |
+| `src/inc/script.inc` | Dev build only: the `D2PAD_SCRIPT` test engine |
+
+## 1. Proxy load
+
+`D2Win.dll` statically imports `ijl11.dll` (the Intel JPEG Library 1.1, ordinals 2/3/5), so a DLL of that name in the game folder is loaded at process start, before any game code runs. The installer renames the real library to `ijl11o.dll`, and d2pad exports the same six ordinals and names as `jmp [slot]` thunks that are filled from `ijl11o.dll` at load. If `ijl11o.dll` is missing the thunks return an error code instead of crashing.
+
+Under Wine/Proton this needs no `WINEDLLOVERRIDES`: Wine only prefers its builtin DLLs for system DLL names, and it has no builtin `ijl11`.
+
+`DllMain` stays minimal because it runs under the loader lock: pin the module, `LoadLibrary("ijl11o.dll")`, fill the thunk slots, open a handle to the loading thread (the game's main thread), start **one worker thread**. It never waits on anything.
+
+## 2. Worker thread
+
+The worker:
+
+1. opens the log and reads `d2pad.ini` (dev builds also read `D2PAD_*` environment overrides);
+2. loads XInput (`xinput1_4` → `xinput1_3` → `xinput9_1_0`) and polls pad 0 every ~16 ms; LT and RT are folded into the button mask as extra bits above a threshold;
+3. polls for `D2Client.dll` (it is loaded only when a game is entered) and finds the game window through D2gfx `#10048`;
+4. **subclasses the game window's WndProc** and posts one private tick message (`WM_APP+2D0h`) per poll, with at most one tick in flight;
+5. drains the event ring into `d2pad.log`.
+
+The worker never calls game code. It stops when the game window is destroyed or the game's main thread ends; if the window thread has ended but the process is still alive 2 s later, it ends the process, so a crashed game never lingers.
+
+## 3. Main-thread tick
+
+The subclassed WndProc handles the tick on the game's own thread, between frames, so **every game call happens on the main thread**:
+
+`game_tick` → no player unit: `menu_tick` (out-of-game menus) → player: signature check (the first bytes of ClickMap and GetPlayerUnit) → IAT hooks + cursor patch once per D2Client base → area tracking → UI mode update → buttons → `ui_handle` → aim → cast → move → interact → refill → picker → cursor visibility.
+
+The main thread never writes the log itself: it pushes events into a ring (`ev()`), and the worker formats them. Formats that start with a marker byte are verbose-only.
+
+## 4. World input: ClickMap
+
+Walking and casting go through D2Client's own map click, `ClickMap(type, x, y, flags)` (stdcall, `+1BF20`): types 0–5 = left/right down, hold, up; flag 8 = run, 4 = stand still. `click_world` follows the documented call sequence (as used by D2BS, re-implemented here):
+
+1. map coordinates → screen with D2Common `#11087` (MapToAbsScreen);
+2. minus the view offsets (`+3F6C0` / `+3F6D0`);
+3. zero the stored mouse position, call ClickMap, restore it.
+
+A unit target is made "hovered" for the call through the hover globals, so the game treats the click as a click on that unit. ClickMap sets a busy flag (`+11C4D8`) that the frame loop clears: one click per frame.
+
+- **Stick walking** sends walk clicks a few subtiles ahead in the stick direction (walk or run by deflection), renewed every `reissue_ms`; release = stop.
+- **Casts** select the F-key's skill with the game's hotkey command, then click at the auto-target while held. **Target lock** keeps the first target until it dies, leaves or goes out of range, then retargets the nearest live hostile.
+- **Run approach.** For a melee skill on a unit, the game walks the player into reach at walking speed regardless of the run flag. d2pad sends its own running ground clicks toward a locked target while it is out of reach, then attacks.
+
+## 5. Keys: hotkey handlers and IAT hooks
+
+- `run_cmd` calls D2Client's **hotkey command handlers** directly (table `+F4F10`, `{down, up, flag}` × 39h). This does not depend on how the keyboard is bound.
+- `vkey` dispatches synthetic `WM_KEYDOWN`/`WM_CHAR`/`WM_KEYUP` synchronously into the WndProc (Esc, Enter, arrows for the menus).
+- D2Client polls Shift/Alt with `GetKeyState`/`GetAsyncKeyState`. d2pad patches those two **IAT** slots of D2Client only (`+CF104` / `+CF0FC`) and merges its virtual key state in, so "Shift held" (belt to mercenary) or "Alt held" (item labels) work without touching the real keyboard state.
+
+## 6. UI mode and navigation
+
+Only a whitelist of UI-table slots (`+FAD80`, DWORD[26h]) puts the pad into UI mode: inventory, character, skill tree, the skill list, NPC menu, Esc menu, vendor, waypoint, quest log, mercenary, trade, stash, cube. HUD flags and loading-screen slots are ignored, so a stray flag can't trap the pad.
+
+Each tick the target list is rebuilt from game data: inventory/stash/cube/vendor grids from D2Common's inventory records (`#10584`, `#11012`, `#10760`), body slots, the belt (BeltsTxt via `#10991`), the stat `+` buttons, skill-tree icons, waypoint rows and fixed buttons. The D-pad snaps to the best target in that direction; the cursor moves with synchronous `WM_MOUSEMOVE`/button messages, so the game stores the mouse position itself, and a real mouse move always wins.
+
+In the vendor, trade, stash and cube, clicks are paced: one click, then wait for the game's answer (gold, cursor item or the trade state `+11BC34` changes). While the trade state is 5 the game shows its Yes/No buy prompt, and the pad drives that prompt with the menu keys.
+
+## 7. Item labels (LB + right stick)
+
+While Alt is held the game lays out the item labels every frame: entries of 0x120 bytes at `+11FEF8` (`{left, top, right, bottom, UnitAny*, text}`), count at `+117800`, at most 32. d2pad reads that list on the game thread, uses only entries whose unit is a ground item present in the unit table, moves the highlight to the nearest label in the flick direction, and parks the cursor on it, so the game itself hovers that label and A picks it up.
+
+## 8. Cursor hook
+
+`DrawCursor` (`+16A90`) starts with `mov eax,[+11C4F0]` / `sub esp,4Ch` (8 bytes). d2pad replaces them with `jmp cursor_draw_hook` + 3 NOPs; the hook replays the two instructions and skips the draw in world mode while the pad was the last input. The original bytes are checked before patching; with `hide_cursor = 0` nothing is patched.
+
+## 9. Belt refill packet
+
+The refill replays the client's own Shift+click-to-belt branch without a click: item busy test (`+81CB0`) → D2Common `#10792` (beltable) and `#10020` (inventory page 0) → **packet 0x63 `[item id]`** sent through `+14940` → the pick-up sound → mark the item pending (`+81CE0`). At most one item per 150 ms; the result is confirmed by watching the belt for up to 1 s. Mercenary potions use the game's "use belt" handler with a virtual Shift held; `town_portal` uses the game's use-item request (`+148E0`).
+
+## 10. Out-of-game menus: D2Win control lists
+
+With no player unit, d2pad reads the D2Win **control list** (D2Win base `6F8E0000`): the first control at `+214A0`, the focused control at `+214B0`, and a modal list at `+214B8` when a dialog is open. A control has its type at `+0`, flags `+8`, x `+C`, **y = bottom** `+10`, width/height `+14`/`+18`, next `+3C`, button text `+64`, edit text `+5C`. Screens are recognised by their button texts; character-select slots and the class figures use measured rectangles.
+
+## Verified 1.13c offsets
+
+D2Client.dll unless noted. "Known" = documented by prior projects (BH, D2BS, d2lootfilter, D2MOO) and verified against the local 1.13c DLLs; "found" = located by disassembly or memory diffing of the 1.13c DLLs.
+
+| What | Offset | |
+|---|---|---|
+| ClickMap(type, x, y, flags), stdcall, ret 10h | `+1BF20` | known |
+| ClickMap busy flag (one click per frame) | `+11C4D8` | found |
+| GetMouseXOffset / GetMouseYOffset | `+3F6C0` / `+3F6D0` | known |
+| Player unit pointer (GetPlayerUnit `+A4D60`) | `+11BBFC` | known |
+| MouseX / MouseY | `+11B828` / `+11B824` | known |
+| UI table DWORD[26h]; Esc menu = slot 9 | `+FAD80` / `+FADA4` | known |
+| D2Common MapToAbsScreen | `#11087` | known |
+| D2gfx GetHWND | `#10048` | known |
+| Hotkey command table `{down, up, flag}` × 39h; command gate | `+F4F10`; `+11C434` | found |
+| Key table (10-byte entries) | `+11A2E0` … `+11A754` | found |
+| Skill hotkey tables: skill / item / left hand | `+119D30` / `+119DD0` / `+119E20` | found |
+| IAT GetKeyState / GetAsyncKeyState | `+CF104` / `+CF0FC` | found |
+| Unit hash table `[type][128]`, chain at UnitAny `+E4` | `+10A608` | known (chain offset found) |
+| GetUnitX / GetUnitY (fastcall) | `+1630` / `+1660` | found |
+| UnitTestSelect | `+A68E0` | found |
+| Hover state / hover type / hover id | `+11C2F4`, `+11C2F8` / `+11964C` / `+119638` | found |
+| Click flags (run / stand still); run held / run toggle / stand still held | `+427C0`; `+11C3E8` / `+11C3EC` / `+11C3F0` | found |
+| D2Common GetUnitStat | `#10973` | known |
+| Cursor item | `+11B834` | known |
+| Screen width / height; hi-res flag; expansion flag | `+DBC48` / `+DBC4C`; `+11B99C`; `+119854` | found |
+| Inventory layout cache | `+10B2C0` … `+10B408` | found |
+| Vendor tab / skill-tree page | `+11BC48` / `+E24F8` | found |
+| Trade / shop cursor state (5 = Yes/No prompt) | `+11BC34` | found |
+| NPC dialog depth | `+10B208` | found |
+| D2Lang GetLocaleText (fastcall, cx = id) | `#10003` | known |
+| D2Win first control / focus / modal list | `+214A0` / `+214B0` / `+214B8` | known (modal list found) |
+| DrawCursor; cursor-on flag | `+16A90`; `+11C4F0` | found |
+| Mercenary command handler; pet list (type 7 = hireling) | `+3AEE0`; `+11C4D4` | found |
+| Belt type; belt pop-up hover; D2Common belt boxes | `+F5384`; `+11C46C`; `#10991` | found |
+| Stat `+` button table (stride 14h) | `+DD810` | found |
+| IAT → sgptDataTables (SkillsTxt `+B98`, 0x23C per record, flags `+4`) | `+CE474` | known |
+| Send byte+dword packet; send byte+3 dwords; item busy; mark pending; play sound | `+14940`; `+148E0`; `+81CB0`; `+81CE0`; `+88A70` | found |
+| Skill list side; icon x / bottom y / skill / item / count | `+11C420`; `+119968` / `+119A58` / `+119B48` / `+119C38` / `+119D28` | found |
+| Item label layout (0x120-byte entries); label count | `+11FEF8`; `+117800` | found |

@@ -1,0 +1,26 @@
+# build output
+build/
+*.dll
+*.exe
+*.zip
+*.obj
+
+# logs and local runtime files
+*.log
+d2pad*.log
+d2pad.ini.default
+d2pad_test.txt
+Screenshot*.jpg
+
+# local toolchain (fasm unpacked into the repository)
+tools/
+_tools/
+
+# editors / OS
+*.bak
+*~
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+__pycache__/
