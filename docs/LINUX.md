@@ -6,13 +6,20 @@ Diablo II 1.13c and d2pad run under Wine/Proton. The verified setup is **Lutris 
 
 | Runtime | Status |
 |---|---|
-| **Lutris + Proton 7** | **Works** (recommended): the game, d2pad, the pad (XInput), target lock and refill verified. |
+| **Lutris + Proton 7** | **Works. This is the verified runtime.** The game, d2pad, the pad (XInput, USB and Bluetooth), target lock and refill are verified. |
+| Proton Experimental, Proton Hotfix | **Fail to start** with `unable to use parent for game drive` when the game folder is **inside** the Wine prefix. Keep the game folder outside the prefix (below). |
 | Arch system Wine 11 (pure WoW64) | **Does not work.** The unmodified game crashes at start-up with a stack overflow in Fog.dll, with or without d2pad. |
 | wine-ge-8 | **Does not work**, same Fog.dll crash. |
 
 Other Wine/Proton versions are untested. If the game itself won't start, try Proton 7 before looking at d2pad: remove d2pad (`sh uninstall.sh`) and check whether the plain game starts.
 
-> **Cinematics** (intro/act movies) did not play in testing under Lutris + Proton 7. They also didn't play on the Windows test install, so the cause may be the install or game data rather than the runtime. This is under investigation and isn't related to d2pad.
+**Prefixes and Proton versions**
+
+- Keep the **game folder outside the Wine prefix** (e.g. `~/Games/diablo2`, not `~/Games/diablo2-prefix/drive_c/...`). Newer Proton builds refuse a game that lives inside the prefix they map as the game drive.
+- Give **each Proton version its own prefix**. Switching the Wine version of an existing prefix makes Proton upgrade it, and going back to an older Proton then fails or prints `Removing newer prefix` and can break the prefix.
+- **Back up `save/`** before you try another Proton version or another prefix. The characters are the `.d2s` files in the game folder's `save/` (or in the prefix, if your install keeps them there).
+
+> **Cinematics** (intro and act movies): under Proton 7 the movie sound plays but the picture doesn't render. From d2pad 1.0.1, A, B or Start skip a movie (1.0.0 couldn't). The skip was tested on Windows with a simulated movie loop, because movies don't play on the Windows test install; it is not yet confirmed under Proton. The log shows `movie: start …`, `movie: skip requested via …` and `movie: end …`.
 
 ## 1. Packages (Arch)
 
@@ -56,7 +63,7 @@ Start the game once **without** d2pad to make sure the runtime works.
 - **8BitDo N30 Pro:** turn it on in **X-input mode = hold POWER + X**, connected by **USB** first. `lsusb` should show `045e:028e Microsoft Corp. Xbox360 Controller` and the kernel driver is `xpad`.
   - Switch mode (`057e:2009`, `hid-nintendo`) goes through hidraw and never becomes an XInput pad.
   - D-input mode only works if SDL has a mapping for it; none is known for this pad.
-  - Try Bluetooth only after USB works (X-input mode, hold PAIR ~3 s). If axes or triggers come out wrong over Bluetooth, the `xpadneo` driver (AUR `xpadneo-dkms`) usually fixes it.
+  - **Bluetooth works with the `xpadneo` driver** (AUR `xpadneo-dkms`); verified with d2pad. Set it up after USB works (X-input mode, hold PAIR ~3 s to pair).
 - Other XInput-style pads (Xbox controllers, most 8BitDo pads in X-input mode) should work the same way. d2pad uses pad 0, the first one connected.
 - Plug the pad in **before** starting the game.
 - **Steam Input / remappers:** if Steam is running, its desktop layout or Steam Input can turn the pad into mouse/keyboard input or add a second virtual pad. Quit Steam or disable Steam Input for the game, and don't run AntiMicroX, input-remapper, sc-controller or xboxdrv at the same time.
@@ -69,9 +76,11 @@ Unzip the release package **inside** the game folder and run the installer with 
 
 ```sh
 cd ~/Games/diablo2
-unzip ~/Downloads/d2pad-1.0.0.zip          # -> ~/Games/diablo2/d2pad-1.0.0/
-sh d2pad-1.0.0/install.sh
+unzip ~/Downloads/d2pad-1.0.1.zip          # -> ~/Games/diablo2/d2pad-1.0.1/
+cd d2pad-1.0.1 && sh install.sh
 ```
+
+All of these work: `cd d2pad-1.0.1 && sh install.sh` (from the package folder), `sh d2pad-1.0.1/install.sh` (from the game folder), and `sh install.sh ~/Games/diablo2` (package anywhere, game folder given). Without a game folder argument the installer looks for `Game.exe` in the folder above the package folder, one level higher (for unzip tools that add a second folder), then in the current folder and its parent. It prints the game folder it found. **Don't copy `install.sh` or the other package files into the game folder itself**: the installer then stops and tells you which command to run instead.
 
 Expected output (the first lines only on a first install):
 
@@ -84,7 +93,7 @@ install: OK (release build) in /home/<you>/Games/diablo2
   d2pad.ini  = defaults
 ```
 
-The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c file) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `sh d2pad-1.0.0/uninstall.sh` (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs and `_orig/`).
+The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c file) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.0.1 && sh uninstall.sh` (or `sh d2pad-1.0.1/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs and `_orig/`).
 
 From a source checkout: `sh scripts/build.sh release`, then `sh scripts/install.sh release ~/Games/diablo2` (see [DEVELOPMENT.md](DEVELOPMENT.md)).
 
@@ -94,7 +103,8 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 
 | Line | Meaning |
 |---|---|
-| `d2pad 1.0.0 (release build …) loaded (module …, log Z:\…\d2pad.log)` | d2pad loaded. |
+| `d2pad 1.0.1 (release build …) loaded (module …, log Z:\…\d2pad.log)` | d2pad loaded. |
+| `movie: hooked D2gfx #10027 PlayMovie …` | Movies can be skipped with A, B or Start. |
 | `ijl11o.dll at …: loaded, exports forwarded` | The original JPEG library was found. `MISSING` = re-run the installer. |
 | `XInput: using xinput1_4.dll at …` | Wine's builtin XInput (1_4, 1_3 or 9_1_0 are all fine). `XInput: none …` is bad: see troubleshooting. |
 | `ini: …\d2pad.ini applied: 0 setting(s) differ from the built-in defaults, 0 error(s)` | The ini was read. |
@@ -107,7 +117,9 @@ Lines that mean trouble: `ini: ERROR`, `does not match 1.13c signatures`, `SetWi
 
 ## 7. Renderers
 
-d2pad is tested with the game's default DirectDraw renderer (`-w`). Renderer mods such as **D2DX** (`glide3x.dll` + `-3dfx`) change the resolution, scale the window and remap the cursor; they are untested with d2pad. If you try one and panel navigation lands next to its targets, set `[Features] hide_cursor = 0` and try the mod's 4:3 / no-resolution-mod options, or go back to the default renderer.
+d2pad is tested with the game's stock renderer in windowed mode (`-w`). Renderer mods such as **D2DX** (`glide3x.dll` + `-3dfx`) change the resolution, scale the window and remap the cursor; they are untested with d2pad. If you try one and panel navigation lands next to its targets, set `[Features] hide_cursor = 0` and try the mod's 4:3 / no-resolution-mod options, or go back to the default renderer.
+
+**`-3dfx` needs a Glide wrapper.** The argument selects the game's Glide renderer, which loads `glide3x.dll` from the game folder. Without one (D2DX's `glide3x.dll`, or nGlide) the game exits at once, with no window and no error. Remove `-3dfx`, or install a wrapper.
 
 ## Troubleshooting
 
@@ -122,7 +134,11 @@ d2pad is tested with the game's default DirectDraw renderer (`-w`). Renderer mod
 | Double input (cursor jumps, extra clicks) | Steam Input or a remapper | Quit Steam / disable Steam Input, stop remappers. Keep the real mouse still. |
 | No `d2pad.log` | d2pad not loaded, or `[Log] level = off` | Run `grep -c "ijl11 proxy" ijl11.dll` in the game folder: 0 means the original is in place, re-run `install.sh`. Check that `ijl11o.dll` exists and the folder is writable. |
 | `install.sh` says `Game.exe is running` | The game (or a leftover Wine process) still runs | Close it; `pgrep -af 'Game\.exe'` shows what matched. |
-| `install.sh` says `do not copy the d2pad files into the game folder itself` | Package files copied loose into the game folder | Keep the package in its own subfolder. |
+| `install.sh` says `install.sh was started from the game folder itself` | `install.sh` (or the whole package) was copied loose into the game folder | Run it from the package folder: `cd d2pad-1.0.1 && sh install.sh` (the message names the folder it found). Delete the copies from the game folder. |
+| `install.sh` says `Game.exe not found` | The package isn't inside the game folder | Unzip it inside the game folder, or pass the folder: `sh install.sh ~/Games/diablo2`. |
+| The game exits at once with `-3dfx` | No Glide wrapper | Install `glide3x.dll` (D2DX or nGlide) in the game folder, or drop `-3dfx`. |
+| Proton: `unable to use parent for game drive` | The game folder is inside the Wine prefix (Proton Experimental / Hotfix) | Move the game folder outside the prefix, or use Proton 7. |
+| Proton: `Removing newer prefix`, or the prefix stops working after switching Proton | The prefix was upgraded by a newer Proton | Use one prefix per Proton version. Back up `save/` before switching. |
 | Black screen in fullscreen | Display mode switch | Use `-w`. |
 | Mouse trapped in the window | Wine mouse capture | Wine configuration → Graphics → untick "Automatically capture the mouse in full-screen windows". |
 | A notes file vanished from the game folder | Fog.dll deletes `d2*.txt` without a recent date at start | Don't name files `d2….txt` in the game folder. |

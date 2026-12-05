@@ -14,7 +14,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 |---|---|---|
 | Left stick | Walk (light push) / run (full push); release = stop | (same) |
 | Right stick | Aim a held skill at a ground point in that direction (overrides auto-target) | (same) |
-| **A** | Interact with the highlighted item / chest / door / NPC / exit; if there is none, or a monster is close, **cast the left skill** | Skill hotkey **F11** (meant for Town Portal) |
+| **A** | Interact with the highlighted item / chest / door / NPC / exit / your own corpse; if there is none, or a monster is close, **cast the left skill** | Skill hotkey **F11** (meant for Town Portal) |
 | **X** | Skill hotkey **F1** | **F6** |
 | **B** | Skill hotkey **F2** (first ends an NPC's speech) | **F7** |
 | **Y** | Skill hotkey **F3** | **F8** |
@@ -78,7 +78,7 @@ This layout is fixed.
 | **B** | Back (Esc). Ignored on the main menu, where Esc would quit the game |
 | **Start** (on release) | The screen's OK button, else Enter |
 | **LB / RB** | Character select: scroll the list by one page (4 rows) |
-| A / B / Start on a movie or splash | Skip it |
+| A / B / Start on a movie or splash | Skip it (the intro, the act movies and the Cinematics menu; the button is not passed on to the screen behind) |
 | **Back + Start, hold 1 s** | Menu failsafe: reset d2pad's menu state (nothing is clicked) |
 
 ## Name entry (Create New Character, while the name box has focus)
@@ -128,6 +128,7 @@ Neither Esc nor the automap fires when you let go. The log shows `FAILSAFE: …`
 - **Auto-target.** Outside town, a skill button aims at the nearest live hostile monster within `auto_target_range` (15 subtiles) inside ±`cone_degrees` (45°) of the direction you face (the last left-stick direction). A monster right next to you (3 subtiles) counts from any side. If nothing is in that cone, the nearest live hostile in any direction within range is taken. With no target at all the skill is cast in place at a point a few steps ahead (you stand still, you never walk). The right stick overrides it with a manual aim point.
 - **Target lock.** While you hold a skill button, the monster it picked first stays the target, even if another one comes closer, until it dies, disappears or gets farther than range × `lock_range_factor` (22.5 subtiles). Then, still holding, it locks the **nearest** live hostile around you at once (any side; if you are pushing the left stick, the cone in that direction first) and keeps casting. Crossing into another area mid-fight keeps the held skill going. A dead monster is dropped from the lock on the next click (its corpse is never a target), and releasing the button never walks you anywhere.
 - **Interact.** The nearest item, chest, shrine, door, portal, well, stash, waypoint, exit or talkable NPC within `interact_range` (5 subtiles), preferring what is in front of you, is highlighted: the game shows its name or outline itself. A runs there and uses it. If a hostile monster is within `combat_priority_range` (5), A attacks instead. An item you can't pick up (inventory full) is skipped for 10 s.
+- **Your corpse.** After a death your corpse is highlighted like an item when you come near it (`PadTest's Corpse`), and A retrieves it, even with monsters close, because your gear is on it. Other players' corpses are never highlighted.
 - **Picking one item from a pile.** Hold LB: the game shows the item labels. Flick the right stick up / down / left / right and the highlight jumps to the nearest label in that direction (hold the stick to keep stepping); the cursor sits on that label, so the game itself highlights it. A picks up exactly that item. Let go of LB to leave. d2pad reads the label positions from the game's own label layout, so this also works in a pile where the labels are stacked.
 - **Mercenary potions.** LT + D-pad gives the potion of that belt column to your mercenary, exactly like Shift + the belt key. The game only lets a mercenary drink healing and rejuvenation potions; with no living mercenary or an empty column nothing is sent (the log says why).
 - **Auto-refill.** When you drink a potion from a belt column, d2pad moves a matching potion from your inventory into the belt, the same way Shift+click does. It never takes from the stash or cube, and doesn't act while you trade, use the stash/cube/NPC menu/Esc menu, hold an item on the cursor or are dead. If you take a belt potion out by hand, that column is left alone until you drink from it again. The game's server picks the exact box. Turn it off with `auto_refill = 0`.

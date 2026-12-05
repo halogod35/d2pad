@@ -1,6 +1,6 @@
 # How d2pad works
 
-d2pad is one 32-bit DLL in flat assembler. It runs inside `Game.exe`, reads an XInput pad, and drives the game through the game's **own** code paths (the map-click function, the hotkey command handlers, synthetic window messages), the way D2R handles a controller. It never edits the MPQs or the game DLLs on disk; the only in-memory code patch is the optional cursor hook.
+d2pad is one 32-bit DLL in flat assembler. It runs inside `Game.exe`, reads an XInput pad, and drives the game through the game's **own** code paths (the map-click function, the hotkey command handlers, synthetic window messages), the way D2R handles a controller. It never edits the MPQs or the game DLLs on disk; the only in-memory code patches are the optional cursor hook and the movie hook (D2gfx `PlayMovie`).
 
 Everything here is specific to Diablo II LoD **1.13c** (D2Client.dll preferred base `6FAB0000`). All RVAs are relative to the module base and live, with comments, in [`src/inc/d2pad.inc`](../src/inc/d2pad.inc).
 
@@ -12,7 +12,7 @@ Everything here is specific to Diablo II LoD **1.13c** (D2Client.dll preferred b
 | `src/inc/d2pad.inc` | All constants: build mode and version, timings, every 1.13c RVA / ordinal, struct offsets, the UI whitelist, action and button ids |
 | `src/inc/game.inc` | The main-thread tick `game_tick`, signature check, area tracking, failsafe, IAT hooks, `vkey`, `run_cmd`, the binding dispatcher, casts, auto-target, target lock, run approach, stick walking, `click_world` |
 | `src/inc/ui.inc` | UI mode: panel whitelist, target lists built from game data (grids, body slots, belt, stat buttons, skill icons, fixed buttons), snap navigation, free cursor, clicks, tabs, quick transfer, shop pacing, the shop's Yes/No prompt, Esc/NPC menu keys |
-| `src/inc/interact.inc` | Highlight + A interact, combat priority, item-label navigation (LB + right stick), stick pause, cursor parking |
+| `src/inc/interact.inc` | Highlight + A interact (including the own corpse), combat priority, item-label navigation (LB + right stick), stick pause, cursor parking |
 | `src/inc/menu.inc`, `menu_data.inc` | Out-of-game menus from the D2Win control list, name entry, menu failsafe |
 | `src/inc/cursor.inc` | Hidden in-game cursor (DrawCursor hook), mercenary panel command |
 | `src/inc/refill.inc` | Automatic belt refill |
@@ -20,6 +20,7 @@ Everything here is specific to Diablo II LoD **1.13c** (D2Client.dll preferred b
 | `src/inc/picker.inc`, `picker_data.inc` | Skill picker on the game's skill list; refill / picker strings |
 | `src/inc/cfg.inc`, `cfg_data.inc` | `d2pad.ini` parser (settings table, bindings), log open / rotation, summary, version string, action and button name tables |
 | `src/inc/feature_data.inc` | Strings for the shop prompt, label navigation, run approach, town portal, mercenary potions |
+| `src/inc/movie.inc` | The D2gfx `PlayMovie` hook (movie start / end log), the pad skip, the dev movie simulation |
 | `src/inc/script.inc` | Dev build only: the `D2PAD_SCRIPT` test engine |
 
 ## 1. Proxy load
@@ -94,6 +95,18 @@ The refill replays the client's own Shift+click-to-belt branch without a click: 
 
 With no player unit, d2pad reads the D2Win **control list** (D2Win base `6F8E0000`): the first control at `+214A0`, the focused control at `+214B0`, and a modal list at `+214B8` when a dialog is open. A control has its type at `+0`, flags `+8`, x `+C`, **y = bottom** `+10`, width/height `+14`/`+18`, next `+3C`, button text `+64`, edit text `+5C`. Screens are recognised by their button texts; character-select slots and the class figures use measured rectangles.
 
+## 11. Movies
+
+D2Launch (intro, logos, the Cinematics menu) and D2Client (act movies) play a movie through D2gfx **#10027 `PlayMovie(path, flags, callback)`** (stdcall), but only if D2gfx #10044 (the renderer's "can play movies", table `+34h`) says yes; the GDI renderer says no and its `PlayMovie` entry is `ret 4`. #10027 calls the renderer's table `+38h`. D2DDraw, D2Direct3D and D2Glide run the same Bink loop there: `PeekMessageA(…, PM_REMOVE)`, and the movie ends when the message is `WM_LBUTTONDOWN`, `WM_RBUTTONDOWN`, `WM_MBUTTONDOWN` or **`WM_CHAR`** (any character), or `WM_QUIT`; then `TranslateMessage` / `DispatchMessageA`. The test is on the message taken **from the thread's queue**, so d2pad's synchronous `vkey` (straight into the WndProc) can't end a movie.
+
+- The worker patches the first 5 bytes of #10027 (`mov eax,[imm32]`, checked together with the following `test eax,eax`) with a `jmp` to d2pad's hook before the game window exists. The hook sets a flag, logs the start, calls the original through a trampoline, clears the flag and logs the end.
+- While the flag is set, a new press of A, B or Start makes the worker post `WM_CHAR` (`VK_ESCAPE`) with `PostThreadMessageA` to the game thread. It has no window, so `DispatchMessage` hands it to nobody. The button is masked out of the pad state until released, so neither the press nor the release reaches the game or the menus.
+- The main-thread tick does nothing while a movie plays (the movie loop dispatches it like any other message).
+
+## 12. Corpses
+
+A player who dies leaves a **corpse unit**: unit type 0 (player), mode `11h` (dead), its own unit id, the same `PlayerData` name (`+14` → `szName[16]`). The respawned player keeps the original unit. A left click with the corpse hovered retrieves the items (the server removes the corpse unit). Interact scans type 0 for a dead unit with the local player's name; the game's `UnitTestSelect` accepts it. Mercenary and monster corpses are type 1 in mode 0/12 and are never interact targets.
+
 ## Verified 1.13c offsets
 
 D2Client.dll unless noted. "Known" = documented by prior projects (BH, D2BS, d2lootfilter, D2MOO) and verified against the local 1.13c DLLs; "found" = located by disassembly or memory diffing of the 1.13c DLLs.
@@ -108,6 +121,8 @@ D2Client.dll unless noted. "Known" = documented by prior projects (BH, D2BS, d2l
 | UI table DWORD[26h]; Esc menu = slot 9 | `+FAD80` / `+FADA4` | known |
 | D2Common MapToAbsScreen | `#11087` | known |
 | D2gfx GetHWND | `#10048` | known |
+| D2gfx PlayMovie(path, flags, callback); can-play-movies | `#10027` (renderer table `+38h`); `#10044` (`+34h`) | found |
+| Player corpse: unit type 0, mode `11h`; PlayerData name | UnitAny `+14` → `+0` char[16] | found (name offset known) |
 | Hotkey command table `{down, up, flag}` × 39h; command gate | `+F4F10`; `+11C434` | found |
 | Key table (10-byte entries) | `+11A2E0` … `+11A754` | found |
 | Skill hotkey tables: skill / item / left hand | `+119D30` / `+119DD0` / `+119E20` | found |

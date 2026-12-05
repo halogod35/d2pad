@@ -38,7 +38,7 @@ sh scripts/install.sh release "/path/to/Diablo II"    # or: dev
 sh scripts/uninstall.sh "/path/to/Diablo II"
 ```
 
-Windows without Git Bash: `scripts\install.cmd "C:\path\to\Diablo II"` (release build only). The scripts check the original `ijl11.dll` by SHA-256, keep a backup in `<game>/_orig/`, refuse while `Game.exe` runs and never overwrite an existing `d2pad.ini`.
+From the source tree the scripts take `build/<mode>/ijl11.dll` and `config/d2pad.ini`. Windows without Git Bash: `scripts\install.cmd "C:\path\to\Diablo II"` (release build only). In a release package the same scripts take the `ijl11.dll` and `d2pad.ini` next to them and find the game folder themselves (the folder above the package, one more level up, the current folder or its parent). The scripts check the original `ijl11.dll` by SHA-256, keep a backup in `<game>/_orig/`, refuse while `Game.exe` runs and never overwrite an existing `d2pad.ini`.
 
 ## Dev build options
 
@@ -71,8 +71,9 @@ A script drives a virtual pad from a text file, one command per line, `#` commen
 | `waitgame [ms]`, `waitmenu [ms]` | Wait until in game / at a menu with targets |
 | `waitbtn WORD [ms]`, `waitsnap WORD [ms]` | Wait for an active menu button / the snapped target whose text starts with WORD |
 | `set n v` | Dev knobs (stop mode, look-ahead, ranges, stick-pause mode, …); `set 1nn v` writes UI-table slot nn |
-| `units` | Log the units around the player |
 | `snap 0..2`, `diff`, `diffb` | Snapshot D2Client's `.data` and log the dwords that changed (for finding new offsets) |
+| `units` | Log the players / corpses, monsters, objects, ground items and tiles within 40 subtiles |
+| `movie ms` | Call D2gfx `PlayMovie` through the hook (a missing file), then run the renderers' movie message loop for up to `ms` with the movie flag set: tests the A / B / Start skip where no movie can play (menu or game) |
 | `mouse x y` | Move the game's cursor |
 
 A condition step that times out (default 30 s) stops the script with a `TIMEOUT` line. A script starts as soon as the game window is subclassed and runs once per file load. Fog.dll deletes `d2*.txt` files in the game folder at start, so keep scripts elsewhere.

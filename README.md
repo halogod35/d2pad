@@ -8,12 +8,12 @@ d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the 
 
 ## Features
 
-- **World mode:** the left stick walks or runs. **A** interacts (items, chests, doors, NPCs, exits) or casts the left skill. **X B Y RB RT** are F1–F5, **LT +** those buttons are F6–F10, and **LT+A** is F11.
+- **World mode:** the left stick walks or runs. **A** interacts (items, chests, doors, NPCs, exits, your own corpse) or casts the left skill. **X B Y RB RT** are F1–F5, **LT +** those buttons are F6–F10, and **LT+A** is F11.
 - **Auto-target and target lock:** held skills aim at the nearest monster in the direction you face and stay locked on it. When it dies they retarget at once. Melee skills run into reach. Auras and passives are only selected.
 - **Right stick aim**, LB tap = weapon swap, and LB hold = item labels. The right stick then jumps between the labels, so you can pick one item out of a pile.
 - **Belt on the D-pad**; LT + D-pad gives that potion to your mercenary; **automatic belt refill** from inventory potions.
 - **UI mode** for the inventory, stash, cube, vendor, waypoint, character screen, skill tree, mercenary and quest log. It has a snap cursor, a free cursor, click/sell/transfer and tabs. Shop clicks go one at a time, the pad answers the shop's Yes/No question, and a turbo/repeat filter is built in.
-- **Esc and NPC menus**, the **out-of-game menus**, character select and character creation (including name entry), all on the pad.
+- **Esc and NPC menus**, the **out-of-game menus**, character select and character creation (including name entry), all on the pad. A, B or Start skip the cinematics.
 - **Skill picker** (LT + Select): bind skills to F1–F11 and set the left skill from the game's own skill list.
 - The hand cursor is hidden in world mode. Back + Start is a failsafe, and the chat box can't trap the pad.
 - **`d2pad.ini`** handles bindings and tuning, and **`d2pad.log`** has log levels and rotation.
@@ -27,13 +27,13 @@ d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the 
 
 ## Install
 
-Download `d2pad-1.0.0.zip` from the releases page.
+Download the latest `d2pad-<version>.zip` from the releases page (below: `d2pad-1.0.1`).
 
 ### Windows
 
 1. Close the game.
-2. Unzip so the `d2pad-1.0.0` folder sits **inside** the Diablo II folder, next to `Game.exe`.
-3. Run `d2pad-1.0.0\install.cmd` (or `sh install.sh` from Git Bash). It backs up the original `ijl11.dll` to `_orig\`, installs d2pad, and creates `d2pad.ini` if you don't have one. It ends with `install: OK`.
+2. Unzip so the `d2pad-1.0.1` folder sits **inside** the Diablo II folder, next to `Game.exe`.
+3. Run `d2pad-1.0.1\install.cmd` (or `sh install.sh` in that folder from Git Bash). It backs up the original `ijl11.dll` to `_orig\`, installs d2pad, and creates `d2pad.ini` if you don't have one. It ends with `install: OK`.
 4. Connect the pad and start the game.
 
 Uninstall: `uninstall.cmd` (or `sh uninstall.sh`), with the game closed.
@@ -41,10 +41,10 @@ Uninstall: `uninstall.cmd` (or `sh uninstall.sh`), with the game closed.
 ### Linux (Lutris + Proton 7)
 
 1. Add the game to Lutris (runner Wine, executable `Game.exe`, arguments `-w`) and select **Proton 7** as the Wine version. On Arch, install `sdl2-compat`.
-2. Unzip the package inside the game folder, then run `sh d2pad-1.0.0/install.sh` with the game closed.
-3. Start the game from Lutris. `d2pad.log` in the game folder starts with `d2pad 1.0.0`.
+2. Unzip the package inside the game folder, then, with the game closed: `cd d2pad-1.0.1 && sh install.sh` (or `sh d2pad-1.0.1/install.sh` from the game folder). Keep the package files in their own folder; don't copy them into the game folder.
+3. Start the game from Lutris. `d2pad.log` in the game folder starts with `d2pad 1.0.1`.
 
-Arch's system Wine 11 and wine-ge-8 are known **not** to work: the unmodified game already crashes at start-up there. See [docs/LINUX.md](docs/LINUX.md) for the full setup, the controller in X-input mode, and troubleshooting.
+Keep the game folder **outside** the Wine prefix and use one prefix per Proton version; back up `save/` before switching Proton versions. Proton Experimental / Hotfix fail with the game inside the prefix, and Arch's system Wine 11 and wine-ge-8 are known **not** to work (the unmodified game already crashes at start-up there). See [docs/LINUX.md](docs/LINUX.md) for the full setup, the controller in X-input mode (USB, or Bluetooth with `xpadneo`), and troubleshooting.
 
 ## Controls (defaults)
 
@@ -93,13 +93,28 @@ tests/       offline test host, fake / virtual pads, export check, game-window h
 docs/        user and developer documentation
 ```
 
+## Tested
+
+Verified in play by the author (Windows 10 and Linux with Lutris + Proton 7, 8BitDo N30 Pro):
+
+- Movement, combat with auto-target and target lock, interact, the belt and automatic refill, every UI panel, the shop (including turbo buying), the out-of-game menus, the skill picker and the failsafe.
+- Bows, javelins and throwing knives, in both hands.
+- Necromancer Teeth and the corpse spells.
+- Allies (mercenary, summons, town NPCs) are never targeted.
+- Auras.
+- Mercenary rejuvenation potions (LT + D-pad).
+- The Horadric Cube.
+- 2-, 3- and 4-row belts.
+- The pad over Bluetooth on Linux, with the `xpadneo` driver.
+
 ## Known limitations
 
 - 1.13c only, single player only. Pad 0 only, XInput only, no rumble.
 - D2DX and other renderer mods are untested.
-- Cinematics did not play in testing (under Lutris + Proton 7 and on the Windows test install). This is under investigation and isn't related to d2pad.
+- Cinematics: under Lutris + Proton 7 the movie sound plays but no picture (not related to d2pad). With the stock windowed renderer on Windows (`-w`) the game plays no movies at all. A, B or Start skip a movie; this was tested with a simulated movie loop and is not yet confirmed under Proton.
 - F9/F10/F11 icon labels only show if a key is bound to those skills in Configure Controls (cosmetic).
-- Player-to-player trade, the Act V anvil and long character lists (more than 8) were not exercised in testing. The Horadric Cube and 3- and 4-row belts were tested and work.
+- `-3dfx` needs a Glide wrapper (`glide3x.dll` from D2DX or nGlide); without one the game exits at once.
+- Player-to-player trade, the Act V anvil and long character lists (more than 8) were not exercised in testing.
 
 ## Credits
 

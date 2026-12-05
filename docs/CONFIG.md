@@ -87,6 +87,8 @@ Defaults (as in the shipped `d2pad.ini`):
 |---|---|---|---|
 | `repeat_min_ms` | 150 | 0–2000 | In panels (inventory, vendor, stash, cube, menus), a press of A, X, Y or B sooner than this many milliseconds after the last accepted press of the same button is ignored (turbo buttons, key bounce). 0 = off. The one-click-at-a-time rule in the vendor, trade, stash and cube is always on. |
 
+**Faster buying.** `repeat_min_ms` can be lowered, for example to `50`, or to `0` to turn the filter off, so a turbo button or fast taps buy faster. It stays safe because the shop pacing doesn't depend on it: d2pad still sends one vendor/trade/stash/cube click at a time and waits for the game's answer (gold, the item on the cursor, or the trade state) before the next one, and the shop's Yes/No question is answered one press at a time.
+
 ## [Log]
 
 | Key | Default | Range | Meaning |
