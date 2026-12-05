@@ -9,7 +9,7 @@
 ;   DEV = 0  release build: none of the above; d2pad.ini is the only configuration
 match =DEV, DEV { DEV equ 1 }
 match =BUILD_YMD, BUILD_YMD { BUILD_YMD equ 0 }
-D2PAD_VERSION equ '1.0.0'
+D2PAD_VERSION equ '1.0.1-dev'
 LV = 1                          ; first byte of a log format: VERBOSE-only line (logf / ev skip it below level 2)
 
 ; --- names --------------------------------------------------------------
@@ -113,6 +113,14 @@ PATH_Y     = 06h
 
 ORD_MAPTOABSSCREEN = 11087      ; D2Common: void __stdcall (long *x, long *y)
 ORD_GFX_GETHWND    = 10048      ; D2gfx: HWND __stdcall (void)
+ORD_GFX_PLAYMOVIE  = 10027      ; D2gfx: PlayMovie(path, flags, callback) stdcall -> renderer table +38h
+MVS_NOMODULE = 0                ; movie hook state (movie.inc)
+MVS_NOEXPORT = 1
+MVS_BADBYTES = 2
+MVS_VPFAIL   = 3
+MVS_OK       = 4
+MV_NAME_LEN  = 64
+MV_SKIP_BTNS = 1000h or 2000h or 0010h   ; A, B, Start (XInput bits) skip a playing movie
 
 ; the movement block list is gone - one WHITELIST (UI_NAV_LO/HI below)
 ; decides both "stick movement paused" and "UI mode".
@@ -227,6 +235,8 @@ STAT_ALIGNMENT = 172
 MODE_DEATH     = 0
 MODE_DEAD      = 12
 PMODE_DEAD     = 11h            ; player mode checked by the hotkey handlers
+PLAYERNAME_LEN = 16             ; PlayerData +0: char szName[16]
+CP_WATCH_MS    = 5000           ; own-corpse retrieval watch (log only)
 
 ORD_GETUNITSTAT   = 10973       ; D2Common: DWORD __stdcall(UnitAny*, stat, layer)
 ORD_ISTOWNBYROOM  = 10057       ; D2Common: BOOL __stdcall(Room1*)
@@ -377,6 +387,7 @@ KOP_DIFF = 4                    ; log dwords whose three snapshots are distinct 
 KOP_MOUSE = 6                   ; move the UI cursor to s_mouse_xy (x | y<<16)
 SOP_MOUSE = 7
 KOP_UNITS = 5                   ; log NPCs (type 1, npc flag) and objects (type 2) near the player
+KOP_MOVIE = 7                   ; dev: PlayMovie through the hook + a simulated Bink message loop (movie.inc)
 INTERACT_RANGE = 12             ; town interact: subtiles
 TOWN_BUBBLE    = 8              ; town interact: any direction inside this radius (out-of-cone ranks last)
 D2C_STORE_TAB     = 11BC48h     ; byte: shown vendor tab 0..3 (found by snapshot diff)

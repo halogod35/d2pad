@@ -40,6 +40,10 @@
 ; handle_buttons), release vs dev build (DEV: script engine, dev ops, scan log,
 ; trace, UI dump, env overrides), version string with the build date.
 ;
+; cinematics: D2gfx PlayMovie hook (start / end log) and an A / B / Start skip that
+; posts WM_CHAR Esc into the game thread's queue (inc\movie.inc); A retrieves the
+; player's own corpse (interact.inc).
+;
 ; Build:  sh src/build.sh [release|dev]   (fasm 1.73, INCLUDE = _tools/fasm/INCLUDE)
 
 format PE GUI 4.0 DLL at 5F000000h      ; any free base; .reloc makes it movable
@@ -261,6 +265,7 @@ end if
 ; ---------------------------------------------------------------------------
 ; Worker thread: everything that must not run under the loader lock.
 proc worker uses ebx esi edi, param
+        call    movie_install                   ; first: before any movie can start
         ; --- config: d2pad.ini [Log] -> open / rotate d2pad.log, version line ---
         call    cfg_early
         call    log_open
@@ -270,6 +275,7 @@ proc worker uses ebx esi edi, param
         jne     @f
         mov     eax, sz_orig_missing
     @@: ccall   logf, fmt_orig, [hOrig], eax
+        call    movie_log_install
 
         ; --- XInput: 1_4 -> 1_3 -> 9_1_0 ---
         mov     esi, xinput_names
@@ -370,6 +376,7 @@ if DEV
         mov     eax, [s_rstick]
         mov     [pad_rstick], eax
         mov     eax, [s_buttons]
+        call    movie_worker                    ; A / B / Start skip a playing movie
         mov     [pad_buttons], eax
         cmp     [xi_active], 0                  ; the player touched the pad during a script
         je      .post
@@ -386,6 +393,7 @@ end if
         mov     eax, [xi_rstick]
         mov     [pad_rstick], eax
         mov     eax, [xi_buttons]
+        call    movie_worker                    ; A / B / Start skip a playing movie
         mov     [pad_buttons], eax
 
   .post:  ; one tick in flight at most: no queue build-up during loading screens
@@ -605,6 +613,7 @@ include 'inc/refill.inc'                ; automatic belt refill
 include 'inc/items.inc'                 ; town_portal, merc_belt_1..4
 include 'inc/picker.inc'                ; skill-assignment picker
 include 'inc/cfg.inc'                   ; d2pad.ini, log level / rotation
+include 'inc/movie.inc'                 ; cinematics: start / end log, pad skip
 
 ; ---------------------------------------------------------------------------
 ; poll_xinput: worker. Writes xi_* (0 when no pad). Change-only log.
@@ -1032,6 +1041,18 @@ sz_orig_missing db 'MISSING - ijl exports return errors',0
 fmt_stamp     db '%04u-%02u-%02u %02u:%02u:%02u.%03u  ',0
 fmt_loaded    db '%s loaded (module %08X, log %s)',0
 fmt_orig      db 'ijl11o.dll at %08X: %s',0
+fmt_movie_hook_ok   db 'movie: hooked D2gfx #10027 PlayMovie at %08X (start / end logged; A, B or Start skips a playing movie)',0
+fmt_movie_hook_nomod db 'movie: D2gfx.dll not loaded - no movie hook (%08X)',0
+fmt_movie_hook_noexp db 'movie: D2gfx #10027 not found - no movie hook (%08X)',0
+fmt_movie_hook_bad  db 'movie: D2gfx #10027 at %08X has unexpected bytes (not 1.13c?) - not hooked, movies cannot be skipped with the pad',0
+fmt_movie_hook_vp   db 'movie: VirtualProtect failed on D2gfx #10027 at %08X - not hooked',0
+mv_state_fmt  dd fmt_movie_hook_nomod, fmt_movie_hook_noexp, fmt_movie_hook_bad, fmt_movie_hook_vp, fmt_movie_hook_ok
+fmt_ev_movie_start db 'movie: start %s (flags %u)',0
+fmt_ev_movie_end   db 'movie: end %s after %u ms (skip requests %u, result %u)',0
+fmt_movie_skip     db 'movie: skip requested via %s -> WM_CHAR Esc posted to thread %u (ok %u) [%s]',0
+sz_mvb_a      db 'A',0
+sz_mvb_b      db 'B',0
+sz_mvb_start  db 'Start',0
 fmt_xinput    db 'XInput: using %s at %08X',0
 fmt_xinput_fail db 'XInput: %s not available',0
 fmt_joy       db 'XInput: none; winmm joyGetPosEx found, joy 0 returned %u (polling not implemented yet)',0
@@ -1057,6 +1078,10 @@ fmt_ev_ia_busy db 'interact: click on type %u id %u not delivered (ClickMap busy
 fmt_ev_ia_gone db LV,'interact: type %u id %u vanished before the click',0
 fmt_ev_ia_combat db LV,'interact: A -> left skill (combat priority): hostile id %u txt %u within %u subtiles; %s id %u not used',0
 fmt_ev_ia_none db LV,'interact: A - nothing to interact with within %u subtiles: cast the left skill',0
+fmt_ev_corpse_target db 'interact: own corpse in range - id %u (%s) at (%d,%d): A retrieves it (left click on the corpse)',0
+fmt_ev_corpse_press db 'interact: A -> own corpse id %u at (%d,%d): left click to retrieve the items',0
+fmt_ev_corpse_done db 'interact: own corpse id %u retrieved (the unit left the game %u ms after the click)',0
+fmt_ev_corpse_wait db 'interact: own corpse id %u still there %u ms after the click',0
 fmt_ev_pk_ok  db LV,'interact: item id %u left the ground (picked up); gold %u -> %u',0
 fmt_ev_pk_refused db 'interact: item id %u txt %u still on the ground %u ms after A while standing next to it (no room?) - not offered again for %u ms',0
 fmt_ev_pk_far db LV,'interact: item id %u still on the ground but the player did not reach it (dist2 %u) - offered again',0
@@ -1258,6 +1283,14 @@ sz_t_diff     db 'DIFF',0
 sz_t_diffb    db 'DIFFB',0
 sz_t_units    db 'UNITS',0
 sz_t_mouse    db 'MOUSE',0
+sz_t_movie    db 'MOVIE',0
+sz_dev_movie  db 'data\local\video\d2pad-dev-test.bik',0
+sz_dev_sim    db 'dev: simulated Bink loop',0
+fmt_ev_dmovie_ret   db 'dev: movie: PlayMovie (hooked) returned %u',0
+fmt_ev_dmovie_start db 'dev: movie: simulated Bink message loop for up to %u ms (press A, B or Start)',0
+fmt_ev_dmovie_skip  db 'dev: movie: simulated loop ENDED after %u ms by message %04X wParam %X hwnd %08X (skip requests %u)',0
+fmt_ev_dmovie_end   db 'dev: movie: simulated loop ran out after %u ms, not skipped (skip requests %u)',0
+dm_msg        rd 7
 end if
 fmt_ev_mouse  db LV,'dev: cursor placed at (%d,%d)',0
 fmt_ev_hires  db LV,'data: inventory.txt record<<8|hires %04X: InvRect l %d r %d t %d b %d',0
@@ -1616,6 +1649,17 @@ wnd_gone      dd ?                  ; main thread -> worker: WM_DESTROY / WM_NCD
 h_watch       dd ?                  ; game thread handle (SYNCHRONIZE) the worker watches
 tid_main      dd ?                  ; thread that loaded us (DllMain)
 tid_wnd       dd ?                  ; the game window's thread
+mv_state      dd ?                  ; movie.inc: MVS_*
+mv_func       dd ?                  ; D2gfx #10027
+mv_gaddr      dd ?                  ; address loaded by its first instruction
+mv_resume     dd ?                  ; #10027 + 5
+mv_oldprot    dd ?
+mv_active     dd ?                  ; main thread: 1 while PlayMovie runs
+mv_start_t    dd ?
+mv_skips      dd ?                  ; worker: skip requests during this movie
+mv_wprev      dd ?                  ; worker: buttons at the previous poll
+mv_swallow    dd ?                  ; worker: skip buttons masked out until released
+mv_name       rb MV_NAME_LEN
 wl_code       dd ?                  ; its exit code
 pin_tmp       dd ?
 last_log_tick dd ?
@@ -2016,6 +2060,10 @@ m_hp_ox       dd ?
 m_hp_oy       dd ?
 m_hp_ymax     dd ?
 m_ia_req      dd ?
+m_cp_active   dd ?                 ; own-corpse retrieval watch (interact.inc)
+m_it_corpse   dd ?                 ; the interact target is the own corpse (no combat priority)
+m_cp_id       dd ?
+m_cp_t        dd ?
 m_ia_type     dd ?
 m_ia_id       dd ?
 m_ia_x        dd ?
@@ -2181,7 +2229,8 @@ import kernel32,\
 import user32,\
        CallWindowProcA,'CallWindowProcA',\
        GetWindowLongA,'GetWindowLongA',       GetWindowThreadProcessId,'GetWindowThreadProcessId',       IsWindow,'IsWindow',       MapVirtualKeyA,'MapVirtualKeyA',\
-       PostMessageA,'PostMessageA',\
+       PeekMessageA,'PeekMessageA',       TranslateMessage,'TranslateMessage',       DispatchMessageA,'DispatchMessageA',       PostQuitMessage,'PostQuitMessage',\
+       PostMessageA,'PostMessageA',       PostThreadMessageA,'PostThreadMessageA',\
        SetCursor,'SetCursor',       SetWindowLongA,'SetWindowLongA',       ShowCursor,'ShowCursor',\
        wsprintfA,'wsprintfA',\
        wvsprintfA,'wvsprintfA'

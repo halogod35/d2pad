@@ -38,6 +38,8 @@
 ; ---------------------------------------------------------------------------
 interact_reset:
         xor     eax, eax
+        mov     [m_cp_active], eax
+        mov     [m_it_corpse], eax
         mov     [m_it_unit], eax
         mov     [m_it_explicit], eax
         mov     [m_danger_unit], eax
@@ -96,9 +98,11 @@ interact_update:
         push    ebx esi edi ebp
         mov     ebp, [m_base]
         mov     [m_it_unit], 0
+        mov     [m_it_corpse], 0
         mov     [m_danger_unit], 0
         mov     [m_it_explicit], 0
         call    note_pad_activity
+        call    corpse_watch
         cmp     [m_ui_active], 0                ; UI mode: owns the cursor
         jne     .off
         cmp     [m_ui_block], 0
@@ -191,6 +195,8 @@ interact_update:
         mov     [m_it_locku], 0
         mov     [m_it_ctype], 4
         call    .scan
+        mov     [m_it_ctype], 0                 ; the player's own corpse (a type-0 unit)
+        call    .scan
         mov     [m_it_ctype], 2
         call    .scan
         mov     [m_it_ctype], 5
@@ -242,8 +248,13 @@ interact_update:
   .publish:
         mov     esi, [m_it_best]
         mov     [m_it_unit], esi
+        mov     [m_it_corpse], 0
         test    esi, esi
         jz      .none
+        cmp     dword [esi+UNIT_TYPE], 0        ; the own corpse beats combat priority:
+        jne     @f                              ; highlight and A go to it even with a
+        mov     [m_it_corpse], 1                ; hostile near (the gear is on it)
+    @@:
         mov     eax, [esi+UNIT_TYPE]
         mov     [m_it_type], eax
         mov     eax, [esi+UNIT_ID]
@@ -291,6 +302,10 @@ interact_update:
         call    unit_name
         pop     edx
         stdcall ev, fmt_ev_it_target2, edx, [m_px], [m_py], eax, 0, 0
+        cmp     dword [esi+UNIT_TYPE], 0
+        jne     .park
+        call    unit_name
+        stdcall ev, fmt_ev_corpse_target, [esi+UNIT_ID], eax, [m_it_x], [m_it_y], 0, 0
         jmp     .park
   .lnone:
         stdcall ev, fmt_ev_it_none, [m_it_range], 0, 0, 0, 0, 0
@@ -373,6 +388,12 @@ it_check:
         jns     .sk
         jmp     .sel
   .notitem:
+        test    eax, eax                        ; type 0: only the player's own corpse
+        jnz     .notplr
+        call    is_own_corpse
+        jc      .no
+        jmp     .sel
+  .notplr:
         cmp     eax, 1
         jne     .sel
         mov     eax, [esi+UNIT_MODE]            ; NPCs: alive, and talkable by game data
@@ -483,6 +504,68 @@ it_check:
         ret
   .no:  stc
         pop     edi ebx
+        ret
+
+; corpse_watch: every in-game tick after A on the own corpse. Logs (normal level)
+; when the corpse unit leaves the game (items retrieved), or that it is still
+; there after CP_WATCH_MS (then stops watching).
+corpse_watch:
+        cmp     [m_cp_active], 0
+        je      .ret
+        stdcall find_unit, 0, [m_cp_id]
+        mov     ecx, [m_now]
+        sub     ecx, [m_cp_t]
+        test    eax, eax
+        jnz     .there
+        mov     [m_cp_active], 0
+        stdcall ev, fmt_ev_corpse_done, [m_cp_id], ecx, 0, 0, 0, 0
+        ret
+  .there:
+        cmp     ecx, CP_WATCH_MS
+        jb      .ret
+        mov     [m_cp_active], 0
+        stdcall ev, fmt_ev_corpse_wait, [m_cp_id], ecx, 0, 0, 0, 0
+  .ret: ret
+
+; is_own_corpse: esi = a type-0 (player) unit. CF=0 if it is the local player's
+; own corpse. After a death the game leaves a CORPSE as a separate player unit
+; (type 0, own unit id, mode 11h dead) that carries the items; the respawned
+; player is a new unit. A left click with that unit hovered retrieves the items
+; (the same click a mouse makes). The live local player, live players and other
+; players' corpses are rejected (another corpse is only lootable with the party
+; loot permission; A must not walk to it). Mercenary and monster corpses are
+; type 1 in mode 0/12 and are rejected by the NPC branch of it_check.
+is_own_corpse:
+        cmp     esi, [m_player]
+        je      .no
+        cmp     dword [esi+UNIT_MODE], PMODE_DEAD
+        jne     .no
+        mov     eax, [esi+UNIT_DATA]            ; PlayerData: szName[16] at +0
+        test    eax, eax
+        jz      .no
+        mov     edx, [m_player]
+        mov     edx, [edx+UNIT_DATA]
+        test    edx, edx
+        jz      .no
+        cmp     byte [edx], 0
+        je      .no
+        push    ebx
+        xor     ecx, ecx
+  .cmp: mov     bl, [eax+ecx]                   ; compare up to the NUL (max 16)
+        cmp     bl, [edx+ecx]
+        jne     .ne
+        test    bl, bl
+        jz      .eq
+        inc     ecx
+        cmp     ecx, PLAYERNAME_LEN
+        jb      .cmp
+  .eq:  pop     ebx
+        clc
+        ret
+  .ne:  pop     ebx
+        stc
+        ret
+  .no:  stc
         ret
 
 ; npc_skip_log: esi = an NPC-flagged monster without the 'interact' flag. Once
@@ -653,6 +736,8 @@ park_cursor:
         jns     .mouse                          ; real mouse moved after the last pad input
     @@: mov     esi, [m_it_unit]
         cmp     [m_it_explicit], 0
+        jne     @f
+        cmp     [m_it_corpse], 0
         jne     @f
         mov     eax, [m_danger_unit]
         test    eax, eax
@@ -1243,6 +1328,8 @@ interact_press:
         jz      .none
         cmp     [m_it_explicit], 0
         jne     .go
+        cmp     [m_it_corpse], 0                ; own corpse: no combat priority
+        jne     .go
         mov     eax, [m_danger_unit]
         test    eax, eax
         jnz     .combat
@@ -1260,7 +1347,10 @@ interact_press:
         shl     edx, 16
         or      edx, [esi+UNIT_TXT]
         stdcall ev, fmt_ev_ia_press, [it_kind_names+eax*4], ecx, edx, [m_it_x], [m_it_y], [m_it_explicit]
-        call    interact_click
+        cmp     [m_ia_type], 0
+        jne     @f
+        stdcall ev, fmt_ev_corpse_press, [m_ia_id], [m_it_x], [m_it_y], 0, 0, 0
+    @@: call    interact_click
         mov     eax, 1
         pop     esi
         ret
@@ -1328,7 +1418,14 @@ interact_click:
         mov     [m_npc_talk_t], eax
     @@: mov     eax, [m_ia_ptype]
         stdcall ev, fmt_ev_ia_pstart, [it_kind_names+eax*4], [m_ia_pid], [m_ia_omode], ecx, [dv_iagrace], [dv_iamode]
-        cmp     [m_ia_type], 4
+        cmp     [m_ia_type], 0                  ; own corpse: watch until it is gone
+        jne     @f
+        mov     eax, [m_ia_id]
+        mov     [m_cp_id], eax
+        mov     eax, [m_now]
+        mov     [m_cp_t], eax
+        mov     [m_cp_active], 1
+    @@: cmp     [m_ia_type], 4
         jne     .ret
         mov     eax, [m_ia_id]                  ; watch the item: picked up or refused?
         mov     [m_pk_id], eax
@@ -1571,6 +1668,8 @@ pickup_watch:
 unit_name:
         push    ebx esi edi
         mov     eax, sz_empty
+        cmp     dword [esi+UNIT_TYPE], 0        ; player / corpse: PlayerData szName
+        je      .plr
         cmp     dword [esi+UNIT_TYPE], 1
         jne     .ret
         mov     ebx, [esi+UNIT_DATA]
@@ -1621,6 +1720,25 @@ unit_name:
         mov     eax, sz_empty
   .ret: pop     edi esi ebx
         ret
+  .plr: mov     esi, [esi+UNIT_DATA]
+        test    esi, esi
+        jz      .ret
+        mov     edi, [m_name_slot]
+        inc     [m_name_slot]
+        and     edi, NAME_SLOTS-1
+        shl     edi, 5
+        add     edi, m_name_buf
+        mov     ebx, edi
+        mov     ecx, PLAYERNAME_LEN
+  .pc:  mov     al, [esi]
+        test    al, al
+        jz      .z
+        mov     [edi], al
+        inc     esi
+        inc     edi
+        dec     ecx
+        jnz     .pc
+        jmp     .z
 
 ; find_unit(type, id) -> eax = UnitAny* from D2Client's unit hash table, or 0
 proc find_unit type, id

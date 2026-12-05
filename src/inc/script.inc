@@ -355,6 +355,14 @@ parse_script:
         call    opt_ms
         stdcall add_step, SOP_SET, ebx, edi, eax
         jmp     .eol
+    @@: stdcall tok_is, sz_t_movie              ; dev: movie <duration ms> [ms]
+        jne     @f
+        call    next_int
+        jc      .err
+        mov     ebx, eax
+        call    opt_ms
+        stdcall add_step, SOP_KEY, ebx, KOP_MOVIE, eax
+        jmp     .eol
     @@: stdcall tok_is, sz_t_units              ; dev: units [ms]
         jne     @f
         call    opt_ms

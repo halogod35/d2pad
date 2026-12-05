@@ -2363,7 +2363,7 @@ dev_units:
         mov     [m_tmp], 0
         mov     [m_ms_p1], 0
         mov     [m_ms_p2], 0
-        mov     [m_ti_type], 1
+        mov     [m_ti_type], 0                  ; 0 = players + corpses
   .t:   mov     eax, [m_ti_type]
         shl     eax, 9
         lea     ebx, [ebp+D2C_UNIT_TABLE+eax]

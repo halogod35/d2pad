@@ -56,7 +56,13 @@ proc game_tick uses ebx esi edi
         call    rate_window
         fnstcw  [m_fpu_saved]                   ; the game may run the x87 in 24-bit mode
         fldcw   [fpu_cw_ours]                   ; 53-bit, round-to-nearest, all masked
-        invoke  GetModuleHandleA, sz_d2client   ; main thread owns (un)loading: stable below
+        cmp     [mv_active], 0                  ; a movie plays (its loop dispatched this
+        je      @f                              ; tick): no game or menu action; buttons
+        mov     eax, [pad_buttons]              ; held now are not new presses afterwards
+        mov     [m_prev_buttons], eax           ; (movie.inc skips it from the worker)
+        mov     [mn_prev], eax
+        jmp     .ret
+    @@: invoke  GetModuleHandleA, sz_d2client   ; main thread owns (un)loading: stable below
         mov     [g_d2client], eax
         test    eax, eax
         jz      .noplayer
@@ -913,6 +919,10 @@ handle_kreq:
         inc     [kr_tail]
         movzx   eax, si                         ; vk
         shr     esi, 16                         ; 0 up, 1 down, 2 tap, 3 snap, 4 diff
+if DEV
+        cmp     esi, KOP_MOVIE                  ; menu or game
+        je      .movie
+end if
         cmp     [m_player], 0                   ; at the menu only plain keys
         jne     @f                              ; (the dev ops read D2Client / the player)
         cmp     esi, 2
@@ -943,6 +953,9 @@ if DEV
         jmp     .next
   .units:
         call    dev_units
+        jmp     .next
+  .movie:
+        stdcall dev_movie, eax
         jmp     .next
   .mouse:
         mov     eax, [s_mouse_xy]
