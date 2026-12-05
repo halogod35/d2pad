@@ -2,7 +2,11 @@
 # uninstall.sh - remove d2pad: restore the original ijl11.dll from _orig/, delete
 # ijl11o.dll and d2pad.ini.default. Linux (Wine/Proton) and Windows (Git Bash).
 #
-#   sh uninstall.sh [GAME_DIR]      (GAME_DIR found as in install.sh)
+#   sh uninstall.sh [GAME_DIR]
+#
+# GAME_DIR is found as in install.sh: the folder above the d2pad folder (or one
+# level higher), else the current folder or the one above it. It also works when
+# started from the game folder itself.
 #
 # Idempotent. Your d2pad.ini, d2pad.log / d2pad.old.log and the _orig/ backup are
 # left in place (delete them by hand if you want them gone). Run with the game closed.
@@ -15,24 +19,37 @@ sha() {
     if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
+has_game() { [ -f "$1/Game.exe" ] || [ -f "$1/game.exe" ] || [ -f "$1/GAME.EXE" ]; }
 game_running() {
     case "$(uname -s 2>/dev/null)" in
         MINGW*|MSYS*|CYGWIN*) tasklist 2>/dev/null | grep -qi '^Game\.exe' ;;
-        *) if command -v pgrep >/dev/null 2>&1; then pgrep -f 'Game\.exe' >/dev/null 2>&1
+        *) if command -v pgrep >/dev/null 2>&1; then
+               pgrep -f '[Gg]ame\.exe' >/dev/null 2>&1 || return 1
+               echo "uninstall: these processes look like the game:" >&2
+               pgrep -fa '[Gg]ame\.exe' >&2 2>/dev/null || pgrep -fl '[Gg]ame\.exe' >&2 2>/dev/null || true
+               return 0
            else echo "uninstall: WARNING: pgrep not found - cannot check whether Game.exe runs" >&2; return 1; fi ;;
     esac
 }
 
 GAME="${1:-}"
 if [ -z "$GAME" ]; then
-    if [ -f "$HERE/../Game.exe" ]; then GAME="$HERE/.."
-    elif [ -f ./Game.exe ]; then GAME=.
-    else die "Game.exe not found - run: sh uninstall.sh <Diablo II folder>"; fi
+    for d in "$HERE/.." "$HERE/../.." "$PWD" "$PWD/.." "$HERE"; do
+        if has_game "$d"; then GAME="$d"; break; fi
+    done
+    [ -n "$GAME" ] || die "Game.exe not found.
+  Looked in: $HERE/..  $HERE/../..  $PWD  $PWD/..  $HERE
+  Run it from the d2pad folder inside the game folder:
+      cd \"<Diablo II folder>/d2pad-<version>\" && sh uninstall.sh
+  or pass the game folder:
+      sh uninstall.sh \"/path/to/Diablo II\""
 fi
-[ -f "$GAME/Game.exe" ] || die "$GAME has no Game.exe - not a Diablo II folder"
+has_game "$GAME" || die "$GAME has no Game.exe - not a Diablo II folder"
+GAME="$(cd "$GAME" && pwd)"
+echo "uninstall: game folder $GAME"
 cd "$GAME"
 
-if game_running; then die "Game.exe is running - close it first"; fi
+if game_running; then die "Game.exe is running - close the game first (on Linux, also let Wine/Proton finish)"; fi
 [ -f _orig/ijl11.dll ] || die "_orig/ijl11.dll missing - nothing to restore from"
 [ "$(sha _orig/ijl11.dll)" = "$ORIG_SHA" ] || die "_orig/ijl11.dll SHA256 mismatch - refusing to restore"
 

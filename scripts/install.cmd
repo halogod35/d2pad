@@ -5,10 +5,12 @@ rem the hash checks.
 rem
 rem   install.cmd [GAME_DIR]
 rem
-rem GAME_DIR = the Diablo II folder (with Game.exe). Default: the parent of this
-rem script's folder (unpack the d2pad folder INSIDE the game folder), else the
-rem current folder. Installs the release build: ijl11.dll next to this script
-rem (release package), else ..\build\release\ijl11.dll (source tree).
+rem GAME_DIR = the Diablo II folder (with Game.exe). Default: found automatically -
+rem the folder above this script's folder (unzip the d2pad folder INSIDE the game
+rem folder; also one level higher, for an unzip tool that added a second folder),
+rem else the current folder or the one above it. Installs the release build:
+rem ijl11.dll next to this script (release package), else
+rem ..\build\release\ijl11.dll (source tree).
 rem Run with the game closed. Same steps as install.sh:
 rem   1. original ijl11.dll -> _orig\ijl11.dll (once, SHA256 checked)
 rem   2. _orig\ijl11.dll -> ijl11o.dll      3. d2pad's ijl11.dll -> ijl11.dll
@@ -19,12 +21,19 @@ set "HERE=%~dp0"
 if "%HERE:~-1%"=="\" set "HERE=%HERE:~0,-1%"
 
 set "GAME=%~1"
-if not defined GAME if exist "%HERE%\..\Game.exe" for %%I in ("%HERE%\..") do set "GAME=%%~fI"
-if not defined GAME if exist "%CD%\Game.exe" set "GAME=%CD%"
-if not defined GAME (echo install: ERROR: Game.exe not found - run: install.cmd "C:\path\to\Diablo II" & exit /b 1)
+set "HOW=given on the command line"
+if not defined GAME for %%D in ("%HERE%\.." "%HERE%\..\.." "%CD%" "%CD%\.." "%HERE%") do if not defined GAME if exist "%%~D\Game.exe" for %%I in ("%%~D") do set "GAME=%%~fI"& set "HOW=found automatically"
+if not defined GAME (
+  echo install: ERROR: Game.exe not found.
+  echo   Looked in the folder above "%HERE%", the one above that, "%CD%" and its parent.
+  echo   Unzip the d2pad package INSIDE the Diablo II folder ^(next to Game.exe^) and run
+  echo   install.cmd from the d2pad folder, or pass the game folder:
+  echo       install.cmd "C:\path\to\Diablo II"
+  exit /b 1
+)
 for %%I in ("%GAME%") do set "GAME=%%~fI"
-if not exist "%GAME%\Game.exe" (echo install: ERROR: "%GAME%" has no Game.exe & exit /b 1)
-if /i "%GAME%"=="%HERE%" (echo install: ERROR: keep the d2pad files in their own folder, not in the game folder itself & exit /b 1)
+if not exist "%GAME%\Game.exe" (echo install: ERROR: "%GAME%" has no Game.exe - not a Diablo II folder & exit /b 1)
+if /i "%GAME%"=="%HERE%" goto :in_game_folder
 
 set "SRC=%HERE%\ijl11.dll"
 set "INI=%HERE%\d2pad.ini"
@@ -36,6 +45,7 @@ if not exist "%SRC%" (echo install: ERROR: d2pad's ijl11.dll not found next to t
 findstr /m /c:"ijl11 proxy" "%SRC%" >nul 2>&1 || (echo install: ERROR: "%SRC%" is not d2pad & exit /b 1)
 if not exist "%INI%" (echo install: ERROR: "%INI%" missing & exit /b 1)
 
+echo install: game folder "%GAME%" ^(%HOW%^)
 tasklist /fi "imagename eq Game.exe" 2>nul | findstr /b /i "Game.exe" >nul && (echo install: ERROR: Game.exe is running - close it first & exit /b 1)
 
 pushd "%GAME%" || exit /b 1
@@ -69,6 +79,20 @@ popd
 exit /b 0
 :fail
 popd
+exit /b 1
+
+rem install.cmd sits in the game folder itself (copied out of the package)
+:in_game_folder
+set "PKG="
+for /d %%P in ("%GAME%\d2pad*") do if not defined PKG if exist "%%~fP\install.cmd" if exist "%%~fP\ijl11.dll" set "PKG=%%~fP"
+echo install: ERROR: install.cmd was started from the game folder itself ("%GAME%").
+echo   Run it from the d2pad folder instead: the package has its own ijl11.dll, which
+echo   must never be copied loose into the game folder ^(it would replace the game's
+echo   original ijl11.dll^).
+if defined PKG echo   The d2pad folder is "%PKG%" - run:   "%PKG%\install.cmd"
+if not defined PKG echo   Unzip the package inside the game folder ^(it makes a d2pad-version folder^) and run install.cmd from there.
+echo   Then delete the install.cmd / uninstall.cmd copies from the game folder.
+if not exist "%GAME%\_orig\ijl11.dll" findstr /m /c:"ijl11 proxy" "%GAME%\ijl11.dll" >nul 2>&1 && echo   WARNING: the game folder's ijl11.dll is d2pad and _orig\ has no backup: the original was overwritten. Restore it from your game install first.
 exit /b 1
 
 rem :sha file var - SHA256 of file (lower case, no spaces) via certutil
