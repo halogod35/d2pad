@@ -19,7 +19,7 @@ Other Wine/Proton versions are untested. If the game itself won't start, try Pro
 - Give **each Proton version its own prefix**. Switching the Wine version of an existing prefix makes Proton upgrade it, and going back to an older Proton then fails or prints `Removing newer prefix` and can break the prefix.
 - **Back up `save/`** before you try another Proton version or another prefix. The characters are the `.d2s` files in the game folder's `save/` (or in the prefix, if your install keeps them there).
 
-> **Cinematics** (intro and act movies): under Proton 7 the movie sound plays but the picture doesn't render. From d2pad 1.0.1, A, B or Start skip a movie (1.0.0 couldn't). The skip was tested on Windows with a simulated movie loop, because movies don't play on the Windows test install; it is not yet confirmed under Proton. The log shows `movie: start …`, `movie: skip requested via …` and `movie: end …`.
+> **Cinematics** (intro and act movies): with the stock renderer under Proton 7 the movie sound plays but the picture doesn't render. **With D2DX (section 7) the cinematics play**, and A, B or Start skip them (verified on Arch + Lutris + Proton 7 + D2DX). The log shows `movie: start …`, `movie: skip requested via …` and `movie: end …`.
 
 ## 1. Packages (Arch)
 
@@ -117,7 +117,38 @@ Lines that mean trouble: `ini: ERROR`, `does not match 1.13c signatures`, `SetWi
 
 ## 7. Renderers
 
-d2pad is tested with the game's stock renderer in windowed mode (`-w`). Renderer mods such as **D2DX** (`glide3x.dll` + `-3dfx`) change the resolution, scale the window and remap the cursor; they are untested with d2pad. If you try one and panel navigation lands next to its targets, set `[Features] hide_cursor = 0` and try the mod's 4:3 / no-resolution-mod options, or go back to the default renderer.
+d2pad works with the game's stock renderer in windowed mode (`-w`) and with **D2DX**, a Glide wrapper (`glide3x.dll` in the game folder, game started with `-3dfx`). D2DX is the way to get **cinematics** under Proton; tested on Arch + Lutris + Proton 7 + D2DX with the pad over Bluetooth: menus, cursor snapping, the widescreen mode and the movie skip all work.
+
+### D2DX settings
+
+D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. **Only one setting is required for d2pad:**
+
+- `noclipcursor=true` — **required.** Without it the snapped cursor lands in the wrong place about half the time; with it, it is always right.
+
+Everything else is taste. A setup that keeps the original look and feel (all opt-outs default to `false`):
+
+```ini
+[window]
+scale=1
+position=[-1,-1]
+frameless=false
+
+[game]
+size=[-1,-1]
+filtering=0
+
+[optouts]
+noclipcursor=true        # required for d2pad's cursor snapping
+nofpsfix=true            # otherwise the character-select idle animations run too fast
+noresmod=false           # purist choice; no difference for d2pad
+nowide=false             # either works; snapping and scaling also work in widescreen
+nologo=true              # no D2DX logo on the title screen
+novsync=false            # no visible difference
+noaa=true                # purist: no anti-aliasing
+nocompatmodefix=false
+notitlechange=false
+nomotionprediction=true  # purist: no high-fps motion prediction
+```
 
 **`-3dfx` needs a Glide wrapper.** The argument selects the game's Glide renderer, which loads `glide3x.dll` from the game folder. Without one (D2DX's `glide3x.dll`, or nGlide) the game exits at once, with no window and no error. Remove `-3dfx`, or install a wrapper.
 

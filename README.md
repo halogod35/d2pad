@@ -110,8 +110,8 @@ Verified in play by the author (Windows 10 and Linux with Lutris + Proton 7, 8Bi
 ## Known limitations
 
 - 1.13c only, single player only. Pad 0 only, XInput only, no rumble.
-- D2DX and other renderer mods are untested.
-- Cinematics: under Lutris + Proton 7 the movie sound plays but no picture (not related to d2pad). With the stock windowed renderer on Windows (`-w`) the game plays no movies at all. A, B or Start skip a movie; this was tested with a simulated movie loop and is not yet confirmed under Proton.
+- Renderer mods other than D2DX are untested. With D2DX, set `noclipcursor=true` (see [docs/LINUX.md](docs/LINUX.md#7-renderers)).
+- Cinematics: with the stock renderer they don't show a picture under Lutris + Proton 7, and the Windows test install with `-w` plays none. With **D2DX** they play under Proton 7, and A, B or Start skip them (verified).
 - F9/F10/F11 icon labels only show if a key is bound to those skills in Configure Controls (cosmetic).
 - `-3dfx` needs a Glide wrapper (`glide3x.dll` from D2DX or nGlide); without one the game exits at once.
 - Player-to-player trade, the Act V anvil and long character lists (more than 8) were not exercised in testing.
