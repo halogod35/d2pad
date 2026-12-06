@@ -17,9 +17,8 @@
 ;   3. Lines marked "TODO verify (1.13c value kept ...)" are structure layouts believed
 ;      unchanged; confirm each one (BH D2Structs.h is shared by 1.13c and 1.13d) and
 ;      drop the TODO.
-;   4. Identity: PE TimeDateStamp / SizeOfImage of D2Win, D2gfx, D2Lang, D2Client and
-;      D2Common from the 1.13d files (pefile: FILE_HEADER.TimeDateStamp,
-;      OPTIONAL_HEADER.SizeOfImage), Game.exe FileVersion (expected 1.0.13.64).
+;   4. Identity (already filled in by P7-02 from the 1.13d files: PE TimeDateStamp /
+;      SizeOfImage of D2Win, D2gfx, D2Lang, D2Client, D2Common; Game.exe 1.0.13.64).
 ;   5. Check the hook byte shapes: D2Client DrawCursor must start A1 imm32 / 83 EC imm8
 ;      and D2gfx PlayMovie A1 imm32 / 85 C0, else cursor.inc / movie.inc need work.
 ;   6. Build release + dev, then test in game (P7-04).
@@ -29,25 +28,25 @@ err
 ; ===========================================================================
 ; identity: the runtime patch check (src/inc/patch.inc) compares these with the
 ; running game before d2pad does anything. Values read with pefile from the
-; original 1.13d files (TODO: P7-03).
+; 1.13d files in F:\Projects\Diablo II 1.13d (official LODPatch_113d, P7-01). DONE.
 ; ===========================================================================
 PATCH_NAME          equ '1.13d'
-PATCH_GAMEVER_MS    = 00010000h ; TODO verify: Game.exe FileVersion 1.0.13.64 (1.13c: 1.0.13.60). pefile VS_FIXEDFILEINFO
-PATCH_GAMEVER_LS    = 000D0040h ; TODO verify
+PATCH_GAMEVER_MS    = 00010000h ; Game.exe FileVersion 1.0.13.64 (1.13c: 1.0.13.60), pefile VS_FIXEDFILEINFO; verified
+PATCH_GAMEVER_LS    = 000D0040h ;   on the extracted 1.13d Game.exe (P7-02)
 ; modules mapped when d2pad loads (Game.exe imports D2Win + D2gfx, D2Win imports
 ; D2Lang and ijl11): checked at start-up, before the movie hook / subclassing.
 ; pmod name, PE TimeDateStamp, SizeOfImage
 macro patch_early_modules {
-        pmod 'D2Win.dll', TODO, TODO   ; 1.13c: 4B95C21Dh, 0CF000h
-        pmod 'D2gfx.dll', TODO, TODO   ; 1.13c: 4B95C154h, 021000h
-        pmod 'D2Lang.dll', TODO, TODO   ; 1.13c: 4B95C108h, 014000h
+        pmod 'D2Win.dll',  4E9DE451h, 0CF000h  ; 1.13c: 4B95C21Dh, 0CF000h (read with pefile from the 1.13d folder, P7-02)
+        pmod 'D2gfx.dll',  4E9DE403h, 021000h  ; 1.13c: 4B95C154h, 021000h
+        pmod 'D2Lang.dll', 4E9DE347h, 014000h  ; 1.13c: 4B95C108h, 014000h
 }
 ; modules loaded later (D2Client with each game, D2Common by D2Client / D2Launch):
 ; checked on the main thread each time a new D2Client base is seen (game.inc).
-D2CLIENT_TIMESTAMP  = TODO ; 1.13c: 4B95CA3Eh. D2Client.dll PE TimeDateStamp
-D2CLIENT_IMAGESIZE  = TODO ; 1.13c: 135000h. D2Client.dll SizeOfImage
-D2COMMON_TIMESTAMP  = TODO ; 1.13c: 4B95C439h. D2Common.dll PE TimeDateStamp
-D2COMMON_IMAGESIZE  = TODO ; 1.13c: 0A9000h. D2Common.dll SizeOfImage
+D2CLIENT_TIMESTAMP  = 4E9DE60Ah ; 1.13c: 4B95CA3Eh. D2Client.dll PE TimeDateStamp
+D2CLIENT_IMAGESIZE  = 136000h   ; 1.13c: 135000h. D2Client.dll SizeOfImage
+D2COMMON_TIMESTAMP  = 4E9DE3E3h ; 1.13c: 4B95C439h. D2Common.dll PE TimeDateStamp
+D2COMMON_IMAGESIZE  = 0AF000h   ; 1.13c: 0A9000h. D2Common.dll SizeOfImage
 
 ; module file names (1.14d has none of them: everything is in Game.exe)
 MOD_D2CLIENT        equ 'D2Client.dll'
