@@ -1056,9 +1056,9 @@ sz_script_env db 'D2PAD_SCRIPT',0
 fmt_script_path db 'test script path: %s (D2PAD_SCRIPT or d2pad_test.txt next to the DLL; inactive unless the file exists)',0
 fmt_script_vanished db '*** TEST SCRIPT *** WARNING: the script file disappeared during the run - continuing from the copy in memory',0
 end if
-sz_d2client   db 'D2Client.dll',0
-sz_d2common   db 'D2Common.dll',0
-sz_d2gfx      db 'D2gfx.dll',0
+sz_d2client   db MOD_D2CLIENT,0
+sz_d2common   db MOD_D2COMMON,0
+sz_d2gfx      db MOD_D2GFX,0
 sz_XInputGetState db 'XInputGetState',0
 sz_XInputGetCapabilities db 'XInputGetCapabilities',0
 sz_winmm      db 'winmm.dll',0
@@ -1076,7 +1076,7 @@ fmt_orig      db 'ijl11o.dll at %08X: %s',0
 fmt_movie_hook_ok   db 'movie: hooked D2gfx #10027 PlayMovie at %08X (start / end logged; A, B or Start skips a playing movie)',0
 fmt_movie_hook_nomod db 'movie: D2gfx.dll not loaded - no movie hook (%08X)',0
 fmt_movie_hook_noexp db 'movie: D2gfx #10027 not found - no movie hook (%08X)',0
-fmt_movie_hook_bad  db 'movie: D2gfx #10027 at %08X has unexpected bytes (not 1.13c?) - not hooked, movies cannot be skipped with the pad',0
+fmt_movie_hook_bad  db 'movie: D2gfx #10027 at %08X has unexpected bytes (not ', PATCH_NAME, '?) - not hooked, movies cannot be skipped with the pad',0
 fmt_movie_hook_vp   db 'movie: VirtualProtect failed on D2gfx #10027 at %08X - not hooked',0
 mv_state_fmt  dd fmt_movie_hook_nomod, fmt_movie_hook_noexp, fmt_movie_hook_bad, fmt_movie_hook_vp, fmt_movie_hook_ok
 fmt_ev_movie_start db 'movie: start %s (flags %u)',0
@@ -1156,7 +1156,7 @@ sz_quit_destroy db 'game window destroyed (WM_DESTROY/WM_NCDESTROY)',0
 sz_quit_nowin   db 'game window no longer exists',0
 sz_quit_thread  db 'game main thread has ended',0
 fmt_subclass_fail db 'game window %08X: SetWindowLongA(GWL_WNDPROC) failed, error %u - movement disabled',0
-fmt_badver    db 'D2Client at %08X does not match 1.13c signatures - movement disabled',0
+fmt_badver    db 'D2Client at %08X does not match ', PATCH_NAME, ' signatures - movement disabled',0
 fmt_player_in db 'player unit %08X id %u (in game, D2Client %08X)',0
 fmt_player_out db 'player unit NULL (left game)',0
 fmt_pos       db LV,'pos x=%u y=%u | stick=(%d,%d) clicks=%u starts=%u stops=%u busy=%u last target=(%d,%d) screen=(%d,%d) ticks=%u dirErr=%dmrad | area %u ui 0x%02X',0
@@ -1336,7 +1336,7 @@ fmt_ev_npc_skip db LV,'interact: NPC "%s" (monstats %u, id %u) is not talkable -
 fmt_ev_ms_hdr db LV,'dev: MonStats table: record size %u, row 0 at %08X - rows with the npc (100) or interact (200) flag:',0
 fmt_ev_ms_row db LV,'dev:   monstats %u flags %08X name str %u "%s"',0
 fmt_ev_ms_end db LV,'dev: MonStats table: %u rows',0
-sz_d2lang     db 'D2Lang.dll',0
+sz_d2lang     db MOD_D2LANG,0
 fmt_ev_ia_left db LV,'interact: clicked item id %u left the ground %u ms after the click (mode %u)',0
 fmt_ev_ia_pend db LV,'interact: stick pause ended after %u ms: %s (item left the ground: %d ms after the click; -1 = n/a)',0
 fmt_ev_ia_pstart db LV,'interact: stick paused for the walk to %s id %u (mode %u); stick %s at the click; cap %u ms, mode %u',0
@@ -1508,8 +1508,8 @@ dir_names     dd sz_d0, sz_d1, sz_d2, sz_d3, sz_d4
 ui_nav_mask   dd UI_NAV_LO, UI_NAV_HI
 i_cursor_speed dd CURSOR_SPEED
 ; body-slot rects cached by D2Client +408C0 (#10701 component 0..9, in call order)
-inv_comp_rvas  dd 11BCF0h, 11BCDCh, 11BD04h, 11BCB4h, 11BCC8h, 11BD18h, 11BD2Ch, 11BD40h, 11BD54h, 11BD68h
-merc_comp_rvas dd 11BDD0h, 11BDBCh, 11BDE4h, 11BD94h, 11BDA8h, 11BDF8h, 11BE0Ch, 11BE20h, 11BE34h, 11BE48h
+inv_comp_rvas  dd D2C_INV_COMPS
+merc_comp_rvas dd D2C_MERC_COMPS
 ; UI slot -> panel rect (a held item may be clicked inside these)
 panel_rects   dd 01h, D2C_INV_RECT, 19h, D2C_BIGBANK_RECT, 1Ah, D2C_CUBE_RECT, 0Ch, D2C_STORE_RECT, 24h, D2C_MERC_RECT, -1
 ; tab groups: dd ui slot, current-tab RVA (0 = tracked by d2pad), db count, first value, 0, 0, dd group id

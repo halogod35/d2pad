@@ -54,9 +54,9 @@ cursor_install:
         lea     eax, [ebx+D2C_CURSOR_ON]
         cmp     [esi+1], eax
         jne     .bad
-        cmp     word [esi+5], 0EC83h            ; sub esp,4Ch
+        cmp     word [esi+5], 0EC83h            ; sub esp,imm8
         jne     .bad
-        cmp     byte [esi+7], 4Ch
+        cmp     byte [esi+7], D2C_DRAWCURSOR_FRAME
         jne     .bad
         invoke  VirtualProtect, esi, 8, PAGE_EXECUTE_READWRITE, cur_oldprot
         test    eax, eax
@@ -100,7 +100,7 @@ cursor_draw_hook:
         jne     .skip
         mov     eax, [cur_flagptr]              ; replayed: mov eax,[base+11C4F0]
         mov     eax, [eax]
-        sub     esp, 4Ch                        ; replayed: sub esp,4Ch
+        sub     esp, D2C_DRAWCURSOR_FRAME       ; replayed: sub esp,4Ch
         jmp     [cur_resume]                    ; -> +16A98 (test eax,eax ...)
   .skip:
         inc     [g_cur_skips]

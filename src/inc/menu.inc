@@ -380,7 +380,7 @@ proc slot_name uses ebx esi edi, ctl
         jnz     .end
         cmp     word [esi], 0
         jne     .got
-  .nl:  mov     ebx, [ebx+1Ch]                  ; ControlText.pNext
+  .nl:  mov     ebx, [ebx+CTXT_NEXT]            ; ControlText.pNext
         dec     [sn_cnt]
         jnz     .ln
         jmp     .end
@@ -596,7 +596,7 @@ menu_newscreen:
         jne     @f
         cmp     dword [esi+CTL_SY], FIGURE_H
         jne     @f
-        stdcall ev, fmt_mn_ctl5, edi, [esi+40h], [esi+44h], [esi+48h], [esi+4Ch], [esi+50h]
+        stdcall ev, fmt_mn_ctl5, edi, [esi+CTL_DUMP], [esi+CTL_DUMP+4], [esi+CTL_DUMP+8], [esi+CTL_DUMP+0Ch], [esi+CTL_DUMP+10h]
     @@:
         inc     edi
         jmp     .d

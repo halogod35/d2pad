@@ -1025,8 +1025,8 @@ add_comps:
         xor     ebp, ebp
   .lg:  mov     eax, [esi+ebp*4]
         add     eax, ebx
-        movzx   ecx, byte [eax+16]
-        movzx   edx, byte [eax+17]
+        movzx   ecx, byte [eax+COMP_W]
+        movzx   edx, byte [eax+COMP_H]
         shl     edx, 8
         or      ecx, edx
         push    eax
@@ -1189,11 +1189,11 @@ add_skill_icons:
         call    ecx                             ; eax = SkillDesc* or 0
         test    eax, eax
         jz      .n
-        movzx   ecx, byte [eax+2]               ; page
+        movzx   ecx, byte [eax+SKD_PAGE]        ; page
         cmp     ecx, [ebx+D2C_SKILLPAGE]
         jne     .n
-        movzx   edx, byte [eax+3]               ; row 1..6
-        movzx   edi, byte [eax+4]               ; column 1..3
+        movzx   edx, byte [eax+SKD_ROW]         ; row 1..6
+        movzx   edi, byte [eax+SKD_COL]         ; column 1..3
         dec     edx
         cmp     edx, 5
         ja      .n
@@ -2415,7 +2415,7 @@ dev_units:
         test    eax, eax
         jz      @f
         mov     ecx, [eax+MONTXT_FLAGS]
-        movzx   edx, word [eax+6]               ; name string id
+        movzx   edx, word [eax+MONTXT_NAMESTR]  ; name string id
         call    .msrec
     @@: push    ecx edx
         call    unit_name

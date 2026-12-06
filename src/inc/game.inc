@@ -68,7 +68,7 @@ proc game_tick uses ebx esi edi
         jz      .noplayer
         mov     ebx, eax                        ; ebx = D2Client base
 
-        ; 1.13c signature, checked once per base (relocation-proof):
+        ; patch signature, checked once per base (relocation-proof):
         ;   ClickMap starts 'mov eax,[base+FADA4]', GetPlayerUnit 'mov eax,[base+11BBFC]'
         cmp     ebx, [verified_base]
         je      .verified
@@ -983,13 +983,13 @@ proc key_for_cmd cmd
         mov     eax, [cmd]
         cmp     [ecx], eax
         jne     .next
-        movzx   eax, word [ecx+4]
+        movzx   eax, word [ecx+KEYT_VK]
         cmp     eax, 0FFFFh
         je      .next
         test    eax, eax
         jnz     .ret
   .next:
-        add     ecx, 10
+        add     ecx, KEYT_SIZE
         cmp     ecx, edx
         jb      .loop
         xor     eax, eax
@@ -1012,16 +1012,16 @@ proc run_cmd uses ebx esi edi, cmd, name
         jne     .chat                           ; has its hotkeys off (gate 0) too
         cmp     dword [ebx+D2C_CMD_GATE], 2
         jne     @f
-        cmp     dword [esi+8], 0
+        cmp     dword [esi+CMDT_FLAG], 0
         je      .gated
     @@: mov     edi, [esi]
         test    edi, edi
         jz      .bad
         mov     eax, edi                        ; handler must lie inside D2Client .text
         sub     eax, ebx
-        cmp     eax, 1000h
+        cmp     eax, D2C_TEXT_LO
         jb      .bad
-        cmp     eax, 0CE000h
+        cmp     eax, D2C_TEXT_HI
         jae     .bad
         stdcall ev, fmt_ev_cmd, [name], [cmd], edi, 0, 0, 0
         call    edi
