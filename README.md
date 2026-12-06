@@ -1,6 +1,6 @@
 # d2pad
 
-Controller support for **Diablo II: Lord of Destruction 1.13c**, D2R-style. Walk with the stick, cast auto-targeted skills from the face buttons, drink potions from the D-pad, and drive every panel and the out-of-game menus with the pad. You don't need a mouse or keyboard.
+Controller support for **Diablo II: Lord of Destruction 1.13c** (1.13d in the development version), D2R-style. Walk with the stick, cast auto-targeted skills from the face buttons, drink potions from the D-pad, and drive every panel and the out-of-game menus with the pad. You don't need a mouse or keyboard.
 
 d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the place of the game's `ijl11.dll` (the Intel JPEG library that the game loads at start) and forwards every JPEG call to the original, which is renamed `ijl11o.dll`. Nothing is installed system-wide, no game file other than `ijl11.dll` is touched, and the uninstaller restores the original.
 

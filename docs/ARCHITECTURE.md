@@ -2,7 +2,7 @@
 
 d2pad is one 32-bit DLL in flat assembler. It runs inside `Game.exe`, reads an XInput pad, and drives the game through the game's **own** code paths (the map-click function, the hotkey command handlers, synthetic window messages), the way D2R handles a controller. It never edits the MPQs or the game DLLs on disk; the only in-memory code patches are the optional cursor hook and the movie hook (D2gfx `PlayMovie`).
 
-One build supports one game patch. Today that is Diablo II LoD **1.13c** (D2Client.dll preferred base `6FAB0000`); 1.13d is being ported. All RVAs are relative to the module base and live, with comments, in the patch file [`src/patch/113c.inc`](../src/patch/113c.inc); see [Game patches](#game-patches).
+One build supports one game patch. Supported: Diablo II LoD **1.13c** and **1.13d** (D2Client.dll preferred base `6FAB0000` in both). All RVAs are relative to the module base and live, with comments, in the patch files [`src/patch/113c.inc`](../src/patch/113c.inc) and [`src/patch/113d.inc`](../src/patch/113d.inc); see [Game patches](#game-patches). The offset table at the end lists 1.13c values; `113d.inc` gives the 1.13d value of each, with the evidence.
 
 ## Source layout
 
@@ -10,7 +10,7 @@ One build supports one game patch. Today that is Diablo II LoD **1.13c** (D2Clie
 |---|---|
 | `src/ijl11.asm` | PE/exports (6 forwarding thunks to `ijl11o.dll` with error fallbacks), `DllMain`, the worker thread (XInput poll, D2Client poll, subclass, tick post), `logf` (levels, rotation), event ring drain, `.data`, imports |
 | `src/inc/d2pad.inc` | Patch-independent constants: build mode and version, timings, game enums (UI slots, hotkey commands, stat ids, packet ids), the UI whitelist, action and button ids. Includes the patch file. |
-| `src/patch/<patch>.inc` | Everything that depends on the game patch: module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets (`113c.inc`; `113d.inc` is a template) |
+| `src/patch/<patch>.inc` | Everything that depends on the game patch: module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets (`113c.inc`, `113d.inc`) |
 | `src/inc/patch.inc`, `patch_data.inc` | The runtime patch check (start-up and per D2Client base) |
 | `src/inc/game.inc` | The main-thread tick `game_tick`, signature check, area tracking, failsafe, IAT hooks, `vkey`, `run_cmd`, the binding dispatcher, casts, auto-target, target lock, run approach, stick walking, `click_world` |
 | `src/inc/ui.inc` | UI mode: panel whitelist, target lists built from game data (grids, body slots, belt, stat buttons, skill icons, fixed buttons), snap navigation, free cursor, clicks, tabs, quick transfer, shop pacing, the shop's Yes/No prompt, Esc/NPC menu keys |
