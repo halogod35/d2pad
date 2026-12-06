@@ -76,11 +76,11 @@ Unzip the release package **inside** the game folder and run the installer with 
 
 ```sh
 cd ~/Games/diablo2
-unzip ~/Downloads/d2pad-1.0.1.zip          # -> ~/Games/diablo2/d2pad-1.0.1/
-cd d2pad-1.0.1 && sh install.sh
+unzip ~/Downloads/d2pad-1.1.0.zip          # -> ~/Games/diablo2/d2pad-1.1.0/
+cd d2pad-1.1.0 && sh install.sh
 ```
 
-All of these work: `cd d2pad-1.0.1 && sh install.sh` (from the package folder), `sh d2pad-1.0.1/install.sh` (from the game folder), and `sh install.sh ~/Games/diablo2` (package anywhere, game folder given). Without a game folder argument the installer looks for `Game.exe` in the folder above the package folder, one level higher (for unzip tools that add a second folder), then in the current folder and its parent. It prints the game folder it found. **Don't copy `install.sh` or the other package files into the game folder itself**: the installer then stops and tells you which command to run instead.
+All of these work: `cd d2pad-1.1.0 && sh install.sh` (from the package folder), `sh d2pad-1.1.0/install.sh` (from the game folder), and `sh install.sh ~/Games/diablo2` (package anywhere, game folder given). Without a game folder argument the installer looks for `Game.exe` in the folder above the package folder, one level higher (for unzip tools that add a second folder), then in the current folder and its parent. It prints the game folder it found. **Don't copy `install.sh` or the other package files into the game folder itself**: the installer then stops and tells you which command to run instead.
 
 Expected output (the first lines only on a first install):
 
@@ -93,7 +93,7 @@ install: OK (release build) in /home/<you>/Games/diablo2
   d2pad.ini  = defaults
 ```
 
-The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c file) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.0.1 && sh uninstall.sh` (or `sh d2pad-1.0.1/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs and `_orig/`).
+The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c file) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.1.0 && sh uninstall.sh` (or `sh d2pad-1.1.0/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs and `_orig/`).
 
 From a source checkout: `sh scripts/build.sh release`, then `sh scripts/install.sh release ~/Games/diablo2` (see [DEVELOPMENT.md](DEVELOPMENT.md)).
 
@@ -103,7 +103,7 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 
 | Line | Meaning |
 |---|---|
-| `d2pad 1.0.1 (release build …) loaded (module …, log Z:\…\d2pad.log)` | d2pad loaded. |
+| `d2pad 1.1.0 (release build …) loaded (module …, log Z:\…\d2pad.log)` | d2pad loaded. |
 | `movie: hooked D2gfx #10027 PlayMovie …` | Movies can be skipped with A, B or Start. |
 | `ijl11o.dll at …: loaded, exports forwarded` | The original JPEG library was found. `MISSING` = re-run the installer. |
 | `XInput: using xinput1_4.dll at …` | Wine's builtin XInput (1_4, 1_3 or 9_1_0 are all fine). `XInput: none …` is bad: see troubleshooting. |
@@ -163,7 +163,7 @@ nomotionprediction=true  # purist: no high-fps motion prediction
 | Double input (cursor jumps, extra clicks) | Steam Input or a remapper | Quit Steam / disable Steam Input, stop remappers. Keep the real mouse still. |
 | No `d2pad.log` | d2pad not loaded, or `[Log] level = off` | Run `grep -c "ijl11 proxy" ijl11.dll` in the game folder: 0 means the original is in place, re-run `install.sh`. Check that `ijl11o.dll` exists and the folder is writable. |
 | `install.sh` says `Game.exe is running` | The game (or a leftover Wine process) still runs | Close it; `pgrep -af 'Game\.exe'` shows what matched. |
-| `install.sh` says `install.sh was started from the game folder itself` | `install.sh` (or the whole package) was copied loose into the game folder | Run it from the package folder: `cd d2pad-1.0.1 && sh install.sh` (the message names the folder it found). Delete the copies from the game folder. |
+| `install.sh` says `install.sh was started from the game folder itself` | `install.sh` (or the whole package) was copied loose into the game folder | Run it from the package folder: `cd d2pad-1.1.0 && sh install.sh` (the message names the folder it found). Delete the copies from the game folder. |
 | `install.sh` says `Game.exe not found` | The package isn't inside the game folder | Unzip it inside the game folder, or pass the folder: `sh install.sh ~/Games/diablo2`. |
 | The game exits at once with `-3dfx` | No Glide wrapper | Install `glide3x.dll` (D2DX or nGlide) in the game folder, or drop `-3dfx`. |
 | Proton: `unable to use parent for game drive` | The game folder is inside the Wine prefix (Proton Experimental / Hotfix) | Move the game folder outside the prefix, or use Proton 7. |

@@ -107,7 +107,7 @@ Defaults (as in the shipped `d2pad.ini`):
 
 A healthy start looks like this:
 ```
-d2pad 1.0.0 (release build 2026-12-04) loaded (module …, log …\d2pad.log)
+d2pad 1.1.0 (release build 2026-12-06) loaded (module …, log …\d2pad.log)
 ijl11o.dll at …: loaded, exports forwarded
 XInput: using xinput1_4.dll at …
 ini: …\d2pad.ini applied: 0 setting(s) differ from the built-in defaults, 0 error(s)

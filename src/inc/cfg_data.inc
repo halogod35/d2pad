@@ -1,7 +1,7 @@
 ; cfg_data.inc - config data: version string, d2pad.ini tables, bindings, log state.
 ; Included into ijl11.asm's .data section.
 
-; --- version: "d2pad 1.0.0 (release build 2026-12-04)" ---
+; --- version: "d2pad 1.1.0 (release build 2026-12-06)" ---
 sz_version    db 'd2pad ', D2PAD_VERSION
 if DEV
               db ' (dev build '

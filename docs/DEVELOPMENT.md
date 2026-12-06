@@ -27,7 +27,7 @@ sh scripts/build.sh                                          # fasm on the PATH 
 | `sh scripts/build.sh tests` | `build/tests/` | `testhost.exe`, `fakexinput.dll`, `vpad.dll` |
 | `sh scripts/build.sh` | release + dev | |
 
-fasm gets `-d DEV=0|1 -d BUILD_YMD=yyyymmdd`. The date is part of the version string (`d2pad 1.0.0 (release build 2026-12-04)`); set `BUILD_YMD` to rebuild a given day. A bare `fasm ijl11.asm` (in `src/`) gives a dev build with date 0.
+fasm gets `-d DEV=0|1 -d BUILD_YMD=yyyymmdd`. The date is part of the version string (`d2pad 1.1.0 (release build 2026-12-06)`); set `BUILD_YMD` to rebuild a given day. A bare `fasm ijl11.asm` (in `src/`) gives a dev build with date 0.
 
 **Reproducibility.** With the same `BUILD_YMD`, a rebuild is byte-identical except for the PE header's `TimeDateStamp` (file offset `0x88`) and `CheckSum` (`0xD8`), which fasm fills in from the time of the build. `cmp -l a.dll b.dll` lists only bytes in `0x88–0x8B` and `0xD8–0xDB`.
 

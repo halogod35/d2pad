@@ -9,7 +9,7 @@
 ;   DEV = 0  release build: none of the above; d2pad.ini is the only configuration
 match =DEV, DEV { DEV equ 1 }
 match =BUILD_YMD, BUILD_YMD { BUILD_YMD equ 0 }
-D2PAD_VERSION equ '1.0.1-dev'
+D2PAD_VERSION equ '1.1.0'
 LV = 1                          ; first byte of a log format: VERBOSE-only line (logf / ev skip it below level 2)
 
 ; --- names --------------------------------------------------------------

@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## 1.1.0 (2026-12-06)
 
-Fixes from the 1.0.0 test on Linux (Lutris + Proton 7). Test builds are labelled `1.0.1-dev`.
+Fixes and new features from testing 1.0.0 on Linux (Lutris + Proton 7, with and without D2DX) and on Windows.
 
 - **Own corpse:** after a death, A now retrieves your corpse. The corpse is a separate player unit (type 0, mode dead) that 1.0.0 never offered as an interact target, so A cast the left skill instead. It is now highlighted like an item, A left-clicks it (as a mouse click does) and the items return. It also takes priority over the "monster close: A attacks" rule, because your gear is on it. Other players' corpses and live players are never targeted; mercenary and monster corpses are still ignored. New normal-level log lines: `interact: own corpse in range …`, `interact: A -> own corpse …`, `interact: own corpse id … retrieved`.
 - **Cinematics can be skipped:** A, B or Start now skip the intro and act movies. The game's movie loop (DirectDraw, Direct3D and Glide renderers) only ends on a mouse click or a character message taken from the thread's message queue; 1.0.0 sent its Esc straight into the window procedure, which that loop never sees. d2pad now hooks D2gfx `PlayMovie` (#10027) to know when a movie runs, and posts `WM_CHAR` Esc to the game thread's queue (with no window, so nothing else receives it). The button used to skip is held back from the game and the menus until it is released. New normal-level log lines: `movie: start …`, `movie: skip requested via …`, `movie: end … after … ms`.

@@ -15,7 +15,7 @@
 # fasm needs its include files (win32a.inc ...). If $INCLUDE is not set, the
 # INCLUDE / include folder next to the fasm binary is used.
 #
-# The build date (yyyymmdd) is part of the version string ("d2pad 1.0.0 (release
+# The build date (yyyymmdd) is part of the version string ("d2pad 1.1.0 (release
 # build 2026-12-04)"). Set BUILD_YMD=yyyymmdd to reproduce a build of another day.
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
