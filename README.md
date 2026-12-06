@@ -93,20 +93,6 @@ tests/       offline test host, fake / virtual pads, export check, game-window h
 docs/        user and developer documentation
 ```
 
-## Tested
-
-Verified in play by the author (Windows 10 and Linux with Lutris + Proton 7, 8BitDo N30 Pro):
-
-- Movement, combat with auto-target and target lock, interact, the belt and automatic refill, every UI panel, the shop (including turbo buying), the out-of-game menus, the skill picker and the failsafe.
-- Bows, javelins and throwing knives, in both hands.
-- Necromancer Teeth and the corpse spells.
-- Allies (mercenary, summons, town NPCs) are never targeted.
-- Auras.
-- Mercenary rejuvenation potions (LT + D-pad).
-- The Horadric Cube.
-- 2-, 3- and 4-row belts.
-- The pad over Bluetooth on Linux, with the `xpadneo` driver.
-
 ## Known limitations
 
 - 1.13c only, single player only. Pad 0 only, XInput only, no rumble.
