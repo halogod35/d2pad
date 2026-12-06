@@ -77,7 +77,7 @@ In panels: the D-pad snaps between cells and buttons, A is left click, X is righ
 You need [flat assembler 1.73](https://flatassembler.net) and a POSIX shell (Git Bash on Windows).
 
 ```sh
-FASM=/path/to/fasm sh scripts/build.sh release     # -> build/release/ijl11.dll
+FASM=/path/to/fasm sh scripts/build.sh release     # -> build/113c/release/ijl11.dll
 sh scripts/install.sh release "/path/to/Diablo II"
 ```
 

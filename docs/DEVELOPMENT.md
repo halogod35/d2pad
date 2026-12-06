@@ -22,14 +22,27 @@ sh scripts/build.sh                                          # fasm on the PATH 
 
 | Command | Output | Contents |
 |---|---|---|
-| `sh scripts/build.sh release` | `build/release/ijl11.dll` | What ships. Reads `d2pad.ini` only. |
-| `sh scripts/build.sh dev` | `build/dev/ijl11.dll` | Release + the `D2PAD_SCRIPT` test engine, dev script ops, scan/trace/UI-dump logging and `D2PAD_*` environment overrides. |
+| `sh scripts/build.sh release` | `build/113c/release/ijl11.dll` | What ships. Reads `d2pad.ini` only. |
+| `sh scripts/build.sh dev` | `build/113c/dev/ijl11.dll` | Release + the `D2PAD_SCRIPT` test engine, dev script ops, scan/trace/UI-dump logging and `D2PAD_*` environment overrides. |
 | `sh scripts/build.sh tests` | `build/tests/` | `testhost.exe`, `fakexinput.dll`, `vpad.dll` |
 | `sh scripts/build.sh` | release + dev | |
+| `sh scripts/build.sh --patch 113d release` | `build/113d/release/ijl11.dll` | The build for another game patch (`PATCH=113d` works too; `--patch` may repeat; `--patch all` = every `src/patch/*.inc`) |
 
-fasm gets `-d DEV=0|1 -d BUILD_YMD=yyyymmdd`. The date is part of the version string (`d2pad 1.1.0 (release build 2026-12-06)`); set `BUILD_YMD` to rebuild a given day. A bare `fasm ijl11.asm` (in `src/`) gives a dev build with date 0.
+Each DLL supports exactly one game patch (default **113c**). fasm gets `-d DEV=0|1 -d BUILD_YMD=yyyymmdd -d PATCH=<patch>`. The date and the patch are part of the version string (`d2pad 1.1.0+dev for 1.13c (release build 2026-12-06)`); set `BUILD_YMD` to rebuild a given day. A bare `fasm ijl11.asm` (in `src/`) gives a 1.13c dev build with date 0. `src/patch/113d.inc` is still a template and stops the build with an error.
 
 **Reproducibility.** With the same `BUILD_YMD`, a rebuild is byte-identical except for the PE header's `TimeDateStamp` (file offset `0x88`) and `CheckSum` (`0xD8`), which fasm fills in from the time of the build. `cmp -l a.dll b.dll` lists only bytes in `0x88–0x8B` and `0xD8–0xDB`.
+
+## Game patches
+
+All patch-specific values are in `src/patch/<patch>.inc` ([ARCHITECTURE.md](ARCHITECTURE.md#game-patches) explains the split and the runtime check). To add a patch:
+
+1. Copy `src/patch/113d.inc` (the template: every symbol of `113c.inc` in the same order, the 1.13c value and how it was found in each comment, an `err` guard on top) to `src/patch/<patch>.inc`, and add a `match =<patch>, PATCH { include '../patch/<patch>.inc' }` line next to the others in `src/inc/d2pad.inc`.
+2. Fill in the identity: the PE `TimeDateStamp` / `SizeOfImage` of the start-up modules (`patch_early_modules`) and of D2Client / D2Common, and Game.exe's file version (pefile: `FILE_HEADER.TimeDateStamp`, `OPTIONAL_HEADER.SizeOfImage`, `VS_FIXEDFILEINFO`). Add the Game.exe version to `pc_known` in `src/inc/patch_data.inc` if it is new.
+3. Replace every `TODO`: RVAs and ordinals (BH's `D2Ptrs.h` lists 1.13c and 1.13d side by side; otherwise find the 1.13c function's bytes, with relocated operands masked, in the new module), and confirm every `TODO verify` structure offset. D2Common ordinals are renumbered between patches. Check that DrawCursor still starts `A1 imm32 / 83 EC imm8` and PlayMovie `A1 imm32 / 85 C0`.
+4. Remove the guard, `sh scripts/build.sh --patch <patch> release dev`, and test in game (the log's `patch:` lines first).
+5. Installers: add the patch's original D2Win.dll and Game.exe SHA-256 to `KNOWN` in `scripts/install.sh` and to the two hash blocks in `scripts/install.cmd` (plus the `findstr " for <patch> ("` line there). Check that the original `ijl11.dll` is still `5a0b1c4e…` (it is in 1.13c and 1.13d).
+
+**Package layout.** One zip holds every build: `install.sh`, `install.cmd`, the uninstallers, `d2pad.ini` and docs at the top, and `bin/1.13c/ijl11.dll`, `bin/1.13d/ijl11.dll`, ... . The installers pick the build by the game's patch, refuse an unknown patch or one without a build, and still accept the old layout (one 1.13c `ijl11.dll` next to the script).
 
 ## Install a build
 
@@ -38,7 +51,7 @@ sh scripts/install.sh release "/path/to/Diablo II"    # or: dev
 sh scripts/uninstall.sh "/path/to/Diablo II"
 ```
 
-From the source tree the scripts take `build/<mode>/ijl11.dll` and `config/d2pad.ini`. Windows without Git Bash: `scripts\install.cmd "C:\path\to\Diablo II"` (release build only). In a release package the same scripts take the `ijl11.dll` and `d2pad.ini` next to them and find the game folder themselves (the folder above the package, one more level up, the current folder or its parent). The scripts check the original `ijl11.dll` by SHA-256, keep a backup in `<game>/_orig/`, refuse while `Game.exe` runs and never overwrite an existing `d2pad.ini`.
+From the source tree the scripts take `build/<patch>/<mode>/ijl11.dll` (the patch detected in the game folder) and `config/d2pad.ini`. Windows without Git Bash: `scripts\install.cmd "C:\path\to\Diablo II"` (release build only). In a release package the same scripts take `bin/<patch>/ijl11.dll` (or an older package's single `ijl11.dll`) and the `d2pad.ini` next to them and find the game folder themselves (the folder above the package, one more level up, the current folder or its parent). The scripts check the original `ijl11.dll` by SHA-256, keep a backup in `<game>/_orig/`, refuse while `Game.exe` runs and never overwrite an existing `d2pad.ini`.
 
 ## Dev build options
 
@@ -57,6 +70,7 @@ Environment variables (dev build only; they **win over the ini**, and the log sh
 | `D2PAD_SHOWCURSOR=1`, `D2PAD_AUTOREFILL=0` | Old switches for `hide_cursor = 0` / `auto_refill = 0`. |
 | `D2PAD_WAIT_MS=n` | D2Client wait (used by `testhost`). |
 | `D2PAD_MOUSE_PROC=chain\|class\|map` | Force where pad mouse messages go (case a / b / c of the start-up choice, `src/inc/xform.inc`). |
+| `D2PAD_PATCH_CHECK=0` | Run even though the game DLLs do not match this build's patch (logged). Only for hosts without the game, e.g. `tests/testhost.exe`; in a real game of another patch d2pad would patch and read the wrong addresses. |
 | `D2PAD_SUBCLASS_DELAY_MS=n` | Subclass the game window n ms after it appears, so a renderer wrapper (D2DX) subclasses first and sits below d2pad: the Wine/Proton order, reproducible on Windows. |
 
 ### Test scripts (`D2PAD_SCRIPT`)
@@ -96,15 +110,15 @@ Start-Process Game.exe -ArgumentList '-w' -WorkingDirectory 'C:\path\to\Diablo I
 |---|---|
 | `testhost.asm` | 32-bit console loader: loads `ijl11.dll` from its folder, calls ordinals 1/2/3/6 and prints the version struct and `d2pad.log`. Exit 0 when the version came from the real library. |
 | `fakexinput.asm` | A scripted `XInputGetState`, staged as `xinput1_4.dll` next to `testhost.exe` to exercise the pad logging without a pad. |
-| `stage.sh` | Runs `testhost` in three stage folders under `build/stage/`: normal, without `ijl11o.dll`, and with the fake pad. Needs the original `ijl11.dll` as argument. |
+| `stage.sh` | Runs `testhost` in four stage folders under `build/stage/`: normal, without `ijl11o.dll`, with the fake pad (these three with `D2PAD_PATCH_CHECK=0`), and `wrongpatch` (no game modules: d2pad must disable itself while the proxy forwards). Needs the original `ijl11.dll` as argument; `PATCH=113d` stages that build. |
 | `verify_exports.py` | Checks that d2pad's export table (name, ordinal base, ordinals, names) matches the original and that relocations are present. |
 | `vpad.asm` | A file-driven virtual pad (`xinput1_4.dll`) for smoke-testing a **release** build, which has no script engine: `XInputGetState(0)` returns the 16 bytes of the file named by `%D2VPAD%`. It replaces the real pad while present: copy it into the game folder only for the test and delete it afterwards. |
 | `d2ctl.ps1` | Drives a running `Game.exe -w`: `info`, `shot <out.jpg>` (the game's own PrintScreen, so only the game frame is captured), `click`, `key`, `text`, `park`, `move`, `hold`. |
 
 ```sh
 sh scripts/build.sh dev tests
-sh tests/stage.sh "/path/to/Diablo II/_orig/ijl11.dll"     # stage: OK (normal 0, noorig 1, fakepad 0)
-python tests/verify_exports.py build/release/ijl11.dll "/path/to/Diablo II/_orig/ijl11.dll"
+sh tests/stage.sh "/path/to/Diablo II/_orig/ijl11.dll"     # stage: OK (normal 0, noorig 1, fakepad 0, wrongpatch 0 + disabled)
+python tests/verify_exports.py build/113c/release/ijl11.dll "/path/to/Diablo II/_orig/ijl11.dll"
 ```
 
 In-game testing: dev build + a script, then read `d2pad.log` (`*** TEST SCRIPT *** finished` or `TIMEOUT`, no `WARNING` lines). Release builds are smoke-tested by hand (or with `vpad.dll`).
@@ -119,4 +133,4 @@ In-game testing: dev build + a script, then read `d2pad.log` (`*** TEST SCRIPT *
 6. A new pad input (not just an action) also needs `BI_*`, `BIND_BTNS`, `bind_mask` and the button name tables.
 7. Build both modes; test the binding and an ini override; check the `ini:` and `bindings` log lines.
 
-New offsets go into `src/inc/d2pad.inc` with a comment on how they were found; see [ARCHITECTURE.md](ARCHITECTURE.md).
+New offsets go into **every** `src/patch/*.inc` (same name, same place) with a comment on how they were found; values that are the same in every patch (game enums, data-file ids) go into `src/inc/d2pad.inc`. See [ARCHITECTURE.md](ARCHITECTURE.md#game-patches).

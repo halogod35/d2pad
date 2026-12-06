@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+Groundwork for more game patches (1.13d next, then 1.14d). Nothing changes for 1.13c players apart from the new start-up check.
+
+- **One build per game patch:** every patch-specific value (module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets) moved from `src/inc/d2pad.inc` to `src/patch/113c.inc`. `scripts/build.sh --patch <patch>` (default 113c) builds into `build/<patch>/<mode>/`. `src/patch/113d.inc` is a template with the 1.13d identity filled in and every other value still TODO; it does not build yet. The 1.13c release and dev builds were byte-identical after the move (apart from the PE timestamp).
+- **Start-up patch check:** d2pad compares the game DLLs (D2Win, D2gfx, D2Lang at start-up; D2Client, D2Common per game) with the patch it was built for. In any other patch it logs `d2pad: this build is for 1.13c, the game is 1.13d - d2pad disabled …` and does nothing at all (no hooks, no pad input); the game itself runs normally. The log's version line names the patch: `d2pad 1.1.0+dev for 1.13c (…)`.
+- **Installers:** `install.sh` / `install.cmd` identify the game's patch (SHA-256 of D2Win.dll, or Game.exe), print it, and install the matching build from `bin/<patch>/` in the package (older single-DLL packages still install on 1.13c). An unknown patch, or one the package has no build for, is refused before anything changes.
+- **Dev:** `D2PAD_PATCH_CHECK=0` (dev build) skips the start-up decision for test hosts; `tests/stage.sh` has a fourth stage that checks the disabled path.
+
 ## 1.1.0 (2026-12-06)
 
 Fixes and new features from testing 1.0.0 on Linux (Lutris + Proton 7, with and without D2DX) and on Windows.

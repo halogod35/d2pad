@@ -113,7 +113,7 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 | `D2Client.dll at …`, `level: in area …` | Logged once you enter a game with a character (D2Client loads only then). |
 | `summary: …` | Once a minute in game: about 3500–3600 ticks per minute. |
 
-Lines that mean trouble: `ini: ERROR`, `does not match 1.13c signatures`, `SetWindowLongA … failed`, `IAT patch … failed`, `pad 0 disconnected`.
+Lines that mean trouble: `d2pad disabled`, `ini: ERROR`, `does not match 1.13c`, `SetWindowLongA … failed`, `IAT patch … failed`, `pad 0 disconnected`.
 
 ## 7. Renderers
 
