@@ -166,6 +166,7 @@ D2C_CMD_GATE      = 11C434h     ; ==2: only commands with flag!=0 run (keydown h
 GATE_CHAT         = 0
 GATE_TRADE        = 2
 UI_CHAT           = 05h         ; UI slot: chat box (gate 0 while open)
+UI_NPCMENU        = 08h         ; UI slot: NPC menu (Talk / Trade / Cancel ...), driven by Up / Down / Enter
 ; The shop's Esc/Space handler (+972D0) returns while UI slot 05 (chat) is set, and
 ; acts only in trade states [+11BC34] 1,2,3,4,9; its left click (+9BED0) only in 0..4.
 D2C_TRADE_STATE   = 11BC34h     ; shop / trade cursor state (see above), logged only

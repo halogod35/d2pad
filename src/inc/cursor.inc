@@ -113,9 +113,13 @@ cursor_vis_update:
         mov     eax, CR_OFF
         cmp     [cur_patched], 0
         je      .set
-        mov     eax, CR_UI
         cmp     [m_ui_active], 0
-        jne     .set
+        je      .world
+        call    cur_npc_menu_only               ; the NPC menu alone is driven by keys
+        test    eax, eax                        ; (Up / Down / Enter): no cursor needed
+        mov     eax, CR_UI
+        jz      .set
+  .world:
         mov     eax, CR_ITEM
         mov     ecx, [m_base]
         cmp     dword [ecx+D2C_CURSORITEM], 0
@@ -153,6 +157,36 @@ cursor_vis_update:
   .shown:
         stdcall ev, fmt_ev_cur_shown, [cur_reason_names+eax*4], [g_cur_skips], 0, 0, 0, 0
   .ret: ret
+
+; cur_npc_menu_only (UI mode is on) -> eax = 1 when no navigable panel
+; (UI_NAV_LO / UI_NAV_HI) other than the NPC menu (UI slot 08: Talk / Trade /
+; Cancel ...) is open. The menu is answered with Up / Down / Enter, so the cursor
+; stays hidden over the NPC; a vendor, stash etc. opened from it show the cursor
+; again. Slot 08 itself is not required: UI mode ends one tick after its panel
+; closes (the key goes in synchronously), and in that gap the table already
+; shows no navigable panel - without this the cursor flashed for a frame.
+; Clobbers ecx, edx.
+cur_npc_menu_only:
+        push    ebx
+        mov     ebx, [m_base]
+        xor     eax, eax
+        xor     ecx, ecx
+  .l:   cmp     ecx, UI_NPCMENU
+        je      .n
+        cmp     dword [ebx+D2C_UITABLE+ecx*4], 0
+        je      .n
+        mov     edx, UI_NAV_LO
+        cmp     ecx, 32
+        jb      @f
+        mov     edx, UI_NAV_HI
+    @@: bt      edx, ecx                        ; bit index mod 32
+        jc      .ret                            ; another navigable panel is open
+  .n:   inc     ecx
+        cmp     ecx, UI_COUNT
+        jb      .l
+        inc     eax
+  .ret: pop     ebx
+        ret
 
 ; cursor_probe: log the Windows cursor display count of the game thread
 ; (ShowCursor(FALSE) then ShowCursor(TRUE): net change 0). < 0 = the OS arrow

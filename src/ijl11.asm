@@ -1131,7 +1131,7 @@ end if
 fmt_ev_cur_off   db 'cursor: hiding is OFF (d2pad.ini [Features] hide_cursor = 0) - D2Client draw code not patched',0
 fmt_ev_cur_patch db 'cursor: draw patch installed at %08X (D2Client+16A90 DrawCursor) -> hook %08X, resumes at %08X',0
 fmt_ev_cur_bad   db 'cursor: D2Client+16A90 at %08X does not hold the expected bytes (%08X %08X) - NOT patched, the cursor stays visible',0
-fmt_ev_cur_hidden db LV,'cursor: game cursor HIDDEN (world mode, the pad is the last input; %u draws skipped so far)',0
+fmt_ev_cur_hidden db LV,'cursor: game cursor HIDDEN (world mode or the NPC menu alone, the pad is the last input; %u draws skipped so far)',0
 fmt_ev_cur_shown db LV,'cursor: game cursor SHOWN - %s (%u draws skipped so far)',0
 fmt_ev_cur_os    db 'cursor: Windows cursor display count of the game thread = %d (%d during the probe); < 0 = no OS arrow over the window',0
 fmt_ev_merc_none db LV,'action: LT+L3 = mercenary inventory: no hireling in the pet list (expansion %u) - the game will ignore the command',0
