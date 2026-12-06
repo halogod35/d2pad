@@ -14,7 +14,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ORIG="${1:-}"
 [ -n "$ORIG" ] && [ -f "$ORIG" ] || { echo "usage: sh tests/stage.sh <original ijl11.dll>" >&2; exit 1; }
 B="$ROOT/build"
-for f in dev/ijl11.dll tests/testhost.exe tests/fakexinput.dll; do
+P="${PATCH:-113c}"                      # which patch build to stage (build/<patch>/dev)
+for f in $P/dev/ijl11.dll tests/testhost.exe tests/fakexinput.dll; do
     [ -f "$B/$f" ] || { echo "stage: $B/$f missing - run: sh scripts/build.sh dev tests" >&2; exit 1; }
 done
 S="$B/stage"
@@ -24,7 +25,7 @@ cp -f "$ORIG" "$S/fakepad/ijl11o.dll"
 cp -f "$B/tests/fakexinput.dll" "$S/fakepad/xinput1_4.dll"
 rc=0
 for d in normal noorig fakepad; do
-    cp -f "$B/dev/ijl11.dll" "$B/tests/testhost.exe" "$S/$d/"
+    cp -f "$B/$P/dev/ijl11.dll" "$B/tests/testhost.exe" "$S/$d/"
     rm -f "$S/$d/d2pad.log"
     echo "=== $d ==="
     if [ "$d" = fakepad ]; then
