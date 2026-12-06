@@ -71,6 +71,16 @@ A unit target is made "hovered" for the call through the hover globals, so the g
 - `vkey` dispatches synthetic `WM_KEYDOWN`/`WM_CHAR`/`WM_KEYUP` synchronously into the WndProc (Esc, Enter, arrows for the menus).
 - D2Client polls Shift/Alt with `GetKeyState`/`GetAsyncKeyState`. d2pad patches those two **IAT** slots of D2Client only (`+CF104` / `+CF0FC`) and merges its virtual key state in, so "Shift held" (belt to mercenary) or "Alt held" (item labels) work without touching the real keyboard state.
 
+### Mouse messages and renderer wrappers
+
+Pad mouse input is synthetic `WM_MOUSEMOVE`/button messages sent synchronously with `CallWindowProcA`, in game pixels. A renderer wrapper such as D2DX subclasses the same window and converts mouse messages from window pixels to game pixels. If it sits **below** d2pad (it subclassed first: the Wine/Proton order), the pad's game-pixel messages would be scaled down a second time. `mp_select` (`src/inc/xform.inc`) runs once after subclassing and picks where pad mouse messages go:
+
+- **a**: the next WndProc is in D2Win.dll (nothing in between; a wrapper, if any, is above d2pad, the Windows order). Unchanged.
+- **b**: otherwise the window class's WndProc, if it is in D2Win.dll: past the wrapper, still in game pixels.
+- **c**: otherwise the next WndProc, with points converted game -> window pixels the way D2DX converts back (`x = (cx - ox)/s`, `y = cy/s`, s = window height / game height, ox = the side bar in fullscreen only).
+
+In b and c the real-mouse echo check maps the real `lParam` back to game pixels. Keyboard and `WM_CHAR` always go to the next WndProc.
+
 ## 6. UI mode and navigation
 
 Only a whitelist of UI-table slots (`+FAD80`, DWORD[26h]) puts the pad into UI mode: inventory, character, skill tree, the skill list, NPC menu, Esc menu, vendor, waypoint, quest log, mercenary, trade, stash, cube. HUD flags and loading-screen slots are ignored, so a stray flag can't trap the pad.

@@ -711,7 +711,7 @@ proc menu_mouse msg, wparam
         or      eax, ecx
         call    xf_lparam
         mov     [m_real_mm], -1                 ; a real repeat afterwards is not 'ours'
-        invoke  CallWindowProcA, [chain_proc], [hwnd_game], [msg], [wparam], eax
+        invoke  CallWindowProcA, [m_mouse_proc], [hwnd_game], [msg], [wparam], eax
         ret
 endp
 

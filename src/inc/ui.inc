@@ -1352,7 +1352,7 @@ proc mouse_msg msg, wparam
         and     ecx, 0FFFFh
         or      eax, ecx
         call    xf_lparam
-        invoke  CallWindowProcA, [chain_proc], [hwnd_game], [msg], [wparam], eax
+        invoke  CallWindowProcA, [m_mouse_proc], [hwnd_game], [msg], [wparam], eax
         mov     eax, [m_base]                   ; keep our copy equal to the game's
         mov     ecx, [eax+D2C_MOUSEX]
         mov     [m_cx], ecx

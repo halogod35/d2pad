@@ -56,6 +56,8 @@ Environment variables (dev build only; they **win over the ini**, and the log sh
 | `D2PAD_REPEAT_MS`, `D2PAD_AHEAD`, `D2PAD_CAST_MS` | Walk re-issue interval, look-ahead, cast re-issue interval. |
 | `D2PAD_SHOWCURSOR=1`, `D2PAD_AUTOREFILL=0` | Old switches for `hide_cursor = 0` / `auto_refill = 0`. |
 | `D2PAD_WAIT_MS=n` | D2Client wait (used by `testhost`). |
+| `D2PAD_MOUSE_PROC=chain\|class\|map` | Force where pad mouse messages go (case a / b / c of the start-up choice, `src/inc/xform.inc`). |
+| `D2PAD_SUBCLASS_DELAY_MS=n` | Subclass the game window n ms after it appears, so a renderer wrapper (D2DX) subclasses first and sits below d2pad: the Wine/Proton order, reproducible on Windows. |
 
 ### Test scripts (`D2PAD_SCRIPT`)
 

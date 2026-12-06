@@ -121,7 +121,7 @@ d2pad works with the game's stock renderer in windowed mode (`-w`) and with **D2
 
 ### D2DX settings
 
-D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. None of its settings is required for d2pad: D2DX draws the game scaled up into a bigger window (or the full screen) and converts mouse positions from window pixels to game pixels; d2pad detects the scaled window and sends its cursor positions in window pixels, so snapping lands on target at any window size. The log shows one `window: client WxH, game WxH -> scaled renderer` line when this mapping is active.
+D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. None of its settings is required for d2pad. D2DX draws the game scaled up into a bigger window (or the full screen) and converts mouse positions from window pixels to game pixels; d2pad detects where D2DX sits relative to itself and delivers its cursor positions so they land on target at any window size (see the `window: pad mouse messages -> …: case …` line in `d2pad.log`). Tested on Windows with every D2DX opt-out on and off, scale 1–3, fixed sizes, frameless and fullscreen.
 
 Everything is taste. A setup that keeps the original look and feel (all opt-outs default to `false`):
 

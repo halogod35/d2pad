@@ -501,17 +501,39 @@ ensure_subclass:
         call    [pGetHwnd]
         test    eax, eax
         jz      .ret
+if DEV  ; D2PAD_SUBCLASS_DELAY_MS: subclass n ms after the window appears (lets a
+        ; renderer wrapper such as D2DX subclass first, below us: the Linux order)
+        cmp     [sc_delay_init], 0
+        jne     .scd
+        mov     [sc_delay_init], 1
+        push    eax
+        stdcall read_env_uint, sz_scdelay_env, 0
+        mov     [sc_delay], eax
+        mov     ecx, [now]
+        mov     [sc_first], ecx
+        test    eax, eax
+        jz      @f
+        ccall   logf, fmt_scdelay, eax
+    @@: pop     eax
+  .scd: mov     ecx, [now]
+        sub     ecx, [sc_first]
+        cmp     ecx, [sc_delay]
+        jb      .ret
+end if
         mov     [hwnd_game], eax
         invoke  GetWindowLongA, eax, GWL_WNDPROC
         test    eax, eax
         jz      .fail
         mov     [chain_proc], eax
+        mov     [m_mouse_proc], eax
         invoke  SetWindowLongA, [hwnd_game], GWL_WNDPROC, d2pad_wndproc
         test    eax, eax
         jz      .fail
         mov     [chain_proc], eax
+        mov     [m_mouse_proc], eax
         mov     [subclassed], 1
         ccall   logf, fmt_subclass, [hwnd_game], eax
+        call    mp_select                       ; where our mouse messages go
         ; from now on watch the window's own thread (normally the same
         ; thread that loaded us; if not, switch to it).
         invoke  GetWindowThreadProcessId, [hwnd_game], 0
@@ -1020,6 +1042,13 @@ sz_castms_env db CAST_MS_ENV_NAME,0
 sz_trace_env  db TRACE_ENV_NAME,0
 sz_scan_env   db SCAN_ENV_NAME,0
 sz_uidump_env db UIDUMP_ENV_NAME,0
+sz_scdelay_env db 'D2PAD_SUBCLASS_DELAY_MS',0
+sz_mp_env     db 'D2PAD_MOUSE_PROC',0
+fmt_scdelay   db 'env: D2PAD_SUBCLASS_DELAY_MS = %u: the game window is subclassed that long after it appears (dev build)',0
+align 4
+sc_delay_init dd 0
+sc_delay      dd 0
+sc_first      dd 0
 end if
 if DEV                                  ; dev build only
 sz_script_env db 'D2PAD_SCRIPT',0
@@ -2230,7 +2259,7 @@ import kernel32,\
 
 import user32,\
        CallWindowProcA,'CallWindowProcA',\
-       GetClientRect,'GetClientRect',       GetWindowLongA,'GetWindowLongA',       GetWindowThreadProcessId,'GetWindowThreadProcessId',       IsWindow,'IsWindow',       MapVirtualKeyA,'MapVirtualKeyA',\
+       GetClassLongA,'GetClassLongA',       GetSystemMetrics,'GetSystemMetrics',       GetClientRect,'GetClientRect',       GetWindowLongA,'GetWindowLongA',       GetWindowThreadProcessId,'GetWindowThreadProcessId',       IsWindow,'IsWindow',       MapVirtualKeyA,'MapVirtualKeyA',\
        PeekMessageA,'PeekMessageA',       TranslateMessage,'TranslateMessage',       DispatchMessageA,'DispatchMessageA',       PostQuitMessage,'PostQuitMessage',\
        PostMessageA,'PostMessageA',       PostThreadMessageA,'PostThreadMessageA',\
        SetCursor,'SetCursor',       SetWindowLongA,'SetWindowLongA',       ShowCursor,'ShowCursor',\

@@ -104,11 +104,37 @@ m_tpu_merc      dd 0
 m_mb_n          dd 0
 m_mb_merc       dd 0
 ; scaled window mapping (xform.inc)
-fmt_ev_xf_on    db 'window: client %ux%u, game %ux%u -> scaled renderer (D2DX); pad mouse points are mapped to client pixels (x offset %u)',0
+fmt_ev_xf_on    db 'window: client %ux%u, game %ux%u -> scaled renderer (D2DX) below d2pad (x offset %u): %s',0
+sz_xf_mapped    db 'pad mouse points are mapped to client pixels',0
+sz_xf_classp    db 'pad mouse points go in game pixels to the class WndProc; the real mouse is mapped back for the echo check',0
+fmt_ev_xf_above db 'window: client %ux%u, game %ux%u -> scaled renderer (D2DX) above d2pad (it converts the real mouse itself); pad mouse points stay in game pixels',0
+fmt_mp_procs    db 'window: next WndProc %08X (%s, module %08X), class WndProc %08X (%s, module %08X)',0
+fmt_mp_case     db 'window: pad mouse messages -> %08X: %s%s',0
+sz_mp_a         db 'case a, next WndProc in D2Win (any wrapper is above d2pad): game pixels, no mapping',0
+sz_mp_b         db 'case b, class WndProc in D2Win (a wrapper below d2pad is bypassed): game pixels, no mapping',0
+sz_mp_c         db 'case c, neither in D2Win: next WndProc, game pixels mapped to client pixels when the window is scaled',0
+sz_mp_auto      db 0
+sz_mp_forced    db ' [forced by D2PAD_MOUSE_PROC, dev build]',0
 fmt_ev_xf_off   db 'window: client area = game size %ux%u -> no mouse mapping',0
 align 4
 xf_rect         dd 0,0,0,0
 xf_on           dd 0
+MP_CHAIN_D2WIN  = 1
+MP_CLASS        = 2
+MP_MAP          = 3
+GCL_WNDPROC     = -24
+SM_CXSCREEN     = 0
+SM_CYSCREEN     = 1
+mp_case_names   dd 0, sz_mp_a, sz_mp_b, sz_mp_c
+m_mouse_proc    dd 0
+mp_case         dd MP_CHAIN_D2WIN
+mp_class        dd 0
+mp_d2win        dd 0
+mp_mod_chain    dd 0
+mp_mod_class    dd 0
+mp_tmpmod       dd 0
+mp_name1        rb 264
+mp_name2        rb 264
 xf_cw           dd 0
 xf_ch           dd 1
 xf_gh           dd 1
