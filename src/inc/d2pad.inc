@@ -25,6 +25,17 @@ if ~ defined PATCH_FILE_OK
         display 'd2pad: unknown PATCH (use 113c or 113d; see src/patch/)', 13, 10
         err
 end if
+; patch values inside log strings, as text (same bytes as typed for 1.13c):
+;   dbhex value, digits  -> upper-case hex digits;  dbdec5 value -> 5 decimal digits
+macro dbhex v, n {
+  repeat n
+    if ((v shr ((n-%)*4)) and 0Fh) < 10
+        db '0' + ((v shr ((n-%)*4)) and 0Fh)
+    else
+        db 'A' - 10 + ((v shr ((n-%)*4)) and 0Fh)
+    end if
+  end repeat }
+macro dbdec5 v { db '0'+(v/10000) mod 10, '0'+(v/1000) mod 10, '0'+(v/100) mod 10, '0'+(v/10) mod 10, '0'+v mod 10 }
 ; layout assumptions hard-coded in the instructions (see the patch file)
 if CMDT_SIZE <> 12 | UNIT_HASH_BUCKETS <> 128
         display 'd2pad: run_cmd (*3*4) / the unit hash walks (shl 9, and 7Fh, +200h) need updating for this patch', 13, 10

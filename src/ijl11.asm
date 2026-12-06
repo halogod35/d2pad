@@ -1081,11 +1081,19 @@ sz_orig_missing db 'MISSING - ijl exports return errors',0
 fmt_stamp     db '%04u-%02u-%02u %02u:%02u:%02u.%03u  ',0
 fmt_loaded    db '%s loaded (module %08X, log %s)',0
 fmt_orig      db 'ijl11o.dll at %08X: %s',0
-fmt_movie_hook_ok   db 'movie: hooked D2gfx #10027 PlayMovie at %08X (start / end logged; A, B or Start skips a playing movie)',0
+fmt_movie_hook_ok   db 'movie: hooked D2gfx #'
+                    dbdec5 ORD_GFX_PLAYMOVIE
+                    db ' PlayMovie at %08X (start / end logged; A, B or Start skips a playing movie)',0
 fmt_movie_hook_nomod db 'movie: D2gfx.dll not loaded - no movie hook (%08X)',0
-fmt_movie_hook_noexp db 'movie: D2gfx #10027 not found - no movie hook (%08X)',0
-fmt_movie_hook_bad  db 'movie: D2gfx #10027 at %08X has unexpected bytes (not ', PATCH_NAME, '?) - not hooked, movies cannot be skipped with the pad',0
-fmt_movie_hook_vp   db 'movie: VirtualProtect failed on D2gfx #10027 at %08X - not hooked',0
+fmt_movie_hook_noexp db 'movie: D2gfx #'
+                    dbdec5 ORD_GFX_PLAYMOVIE
+                    db ' not found - no movie hook (%08X)',0
+fmt_movie_hook_bad  db 'movie: D2gfx #'
+                    dbdec5 ORD_GFX_PLAYMOVIE
+                    db ' at %08X has unexpected bytes (not ', PATCH_NAME, '?) - not hooked, movies cannot be skipped with the pad',0
+fmt_movie_hook_vp   db 'movie: VirtualProtect failed on D2gfx #'
+                    dbdec5 ORD_GFX_PLAYMOVIE
+                    db ' at %08X - not hooked',0
 mv_state_fmt  dd fmt_movie_hook_nomod, fmt_movie_hook_noexp, fmt_movie_hook_bad, fmt_movie_hook_vp, fmt_movie_hook_ok
 fmt_ev_movie_start db 'movie: start %s (flags %u)',0
 fmt_ev_movie_end   db 'movie: end %s after %u ms (skip requests %u, result %u)',0
@@ -1138,8 +1146,12 @@ sz_t_set      db 'SET',0
 sz_op8        db 'set dev var (n, value)',0
 end if
 fmt_ev_cur_off   db 'cursor: hiding is OFF (d2pad.ini [Features] hide_cursor = 0) - D2Client draw code not patched',0
-fmt_ev_cur_patch db 'cursor: draw patch installed at %08X (D2Client+16A90 DrawCursor) -> hook %08X, resumes at %08X',0
-fmt_ev_cur_bad   db 'cursor: D2Client+16A90 at %08X does not hold the expected bytes (%08X %08X) - NOT patched, the cursor stays visible',0
+fmt_ev_cur_patch db 'cursor: draw patch installed at %08X (D2Client+'
+                 dbhex D2C_DRAWCURSOR, 5
+                 db ' DrawCursor) -> hook %08X, resumes at %08X',0
+fmt_ev_cur_bad   db 'cursor: D2Client+'
+                 dbhex D2C_DRAWCURSOR, 5
+                 db ' at %08X does not hold the expected bytes (%08X %08X) - NOT patched, the cursor stays visible',0
 fmt_ev_cur_hidden db LV,'cursor: game cursor HIDDEN (world mode or the NPC menu alone, the pad is the last input; %u draws skipped so far)',0
 fmt_ev_cur_shown db LV,'cursor: game cursor SHOWN - %s (%u draws skipped so far)',0
 fmt_ev_cur_os    db 'cursor: Windows cursor display count of the game thread = %d (%d during the probe); < 0 = no OS arrow over the window',0

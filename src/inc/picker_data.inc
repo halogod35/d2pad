@@ -10,7 +10,9 @@ fmt_rf_manual db 'refill: belt item id %u txt %u (box %u, column %u) was moved b
 fmt_rf_gate   db 'refill: column %u wants a potion, waiting: %s',0
 fmt_rf_send   db LV,'refill: column %u (%u of %u rows filled, type txt %d) <- inventory potion id %u txt %u',0
 fmt_rf_class  db LV,'refill: column %u: no inventory potion with txt %d - taking the same potion type (ItemTypes %08X) instead',0
-fmt_rf_send2  db LV,'    cell y<<16|x %08X: packet 63h [id %u] via +14940, sound 0EBh, item marked pending (the client Shift+click path, no panel, no cursor move)',0
+fmt_rf_send2  db LV,'    cell y<<16|x %08X: packet 63h [id %u] via +'
+              dbhex D2C_SEND_BYTE_DWORD, 5
+              db ', sound 0EBh, item marked pending (the client Shift+click path, no panel, no cursor move)',0
 fmt_rf_ok     db 'refill: OK id %u is in belt box %u (column %u row %u) after %u ms (wanted column %u)',0
 fmt_rf_timeout db 'refill: id %u did not reach the belt within %u ms - not tried again for %u s',0
 sz_rf_cursor  db 'it is on the cursor',0
