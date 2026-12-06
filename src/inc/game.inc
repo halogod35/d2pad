@@ -68,12 +68,25 @@ proc game_tick uses ebx esi edi
         jz      .noplayer
         mov     ebx, eax                        ; ebx = D2Client base
 
-        ; patch signature, checked once per base (relocation-proof):
-        ;   ClickMap starts 'mov eax,[base+FADA4]', GetPlayerUnit 'mov eax,[base+11BBFC]'
+        ; patch identity, checked once per base: D2Client and D2Common PE timestamp +
+        ; image size (src/patch/<PATCH>.inc, see patch.inc), then the code signatures
+        ; (relocation-proof): ClickMap starts 'mov eax,[base+FADA4]', GetPlayerUnit
+        ; 'mov eax,[base+11BBFC]' (1.13c)
         cmp     ebx, [verified_base]
         je      .verified
         cmp     ebx, [bad_base]
         je      .noplayer
+        stdcall pe_ident, ebx
+        cmp     eax, D2CLIENT_TIMESTAMP
+        jne     .badver
+        cmp     edx, D2CLIENT_IMAGESIZE
+        jne     .badver
+        invoke  GetModuleHandleA, sz_d2common   ; imported by D2Client: loaded with it
+        stdcall pe_ident, eax
+        cmp     eax, D2COMMON_TIMESTAMP
+        jne     .badver
+        cmp     edx, D2COMMON_IMAGESIZE
+        jne     .badver
         lea     eax, [ebx+D2C_UI_ESCMENU]
         cmp     byte [ebx+D2C_CLICKMAP], 0A1h
         jne     .badver

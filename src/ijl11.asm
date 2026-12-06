@@ -265,7 +265,11 @@ end if
 ; ---------------------------------------------------------------------------
 ; Worker thread: everything that must not run under the loader lock.
 proc worker uses ebx esi edi, param
-        call    movie_install                   ; first: before any movie can start
+        call    patch_identify                  ; first: does the game match this build?
+        cmp     [patch_ok], 0
+        je      @f                              ; no: never touch the game (logged below)
+        call    movie_install                   ; before any movie can start
+    @@:
         ; --- config: d2pad.ini [Log] -> open / rotate d2pad.log, version line ---
         call    cfg_early
         call    log_open
@@ -275,6 +279,9 @@ proc worker uses ebx esi edi, param
         jne     @f
         mov     eax, sz_orig_missing
     @@: ccall   logf, fmt_orig, [hOrig], eax
+        call    patch_log
+        cmp     [patch_ok], 0
+        je      .exit                           ; wrong patch: the worker ends, the proxy forwards
         call    movie_log_install
 
         ; --- XInput: 1_4 -> 1_3 -> 9_1_0 ---
@@ -639,6 +646,7 @@ include 'inc/mappan.inc'                ; Select + right stick pans the automap
 include 'inc/cfg.inc'                   ; d2pad.ini, log level / rotation
 include 'inc/movie.inc'                 ; cinematics: start / end log, pad skip
 include 'inc/xform.inc'                 ; scaled windows (D2DX): game -> client mouse points
+include 'inc/patch.inc'                 ; runtime check: does the game match this build's patch?
 
 ; ---------------------------------------------------------------------------
 ; poll_xinput: worker. Writes xi_* (0 when no pad). Change-only log.
@@ -1156,7 +1164,7 @@ sz_quit_destroy db 'game window destroyed (WM_DESTROY/WM_NCDESTROY)',0
 sz_quit_nowin   db 'game window no longer exists',0
 sz_quit_thread  db 'game main thread has ended',0
 fmt_subclass_fail db 'game window %08X: SetWindowLongA(GWL_WNDPROC) failed, error %u - movement disabled',0
-fmt_badver    db 'D2Client at %08X does not match ', PATCH_NAME, ' signatures - movement disabled',0
+fmt_badver    db 'D2Client at %08X does not match ', PATCH_NAME, ' (D2Client / D2Common PE timestamp + image size, code signatures) - movement disabled',0
 fmt_player_in db 'player unit %08X id %u (in game, D2Client %08X)',0
 fmt_player_out db 'player unit NULL (left game)',0
 fmt_pos       db LV,'pos x=%u y=%u | stick=(%d,%d) clicks=%u starts=%u stops=%u busy=%u last target=(%d,%d) screen=(%d,%d) ticks=%u dirErr=%dmrad | area %u ui 0x%02X',0
@@ -2174,6 +2182,7 @@ include 'inc/menu_data.inc'               ; menus data (end of .data)
 include 'inc/picker_data.inc'               ; refill / picker data
 include 'inc/cfg_data.inc'                ; config data
 include 'inc/feature_data.inc'               ; shop prompt data
+include 'inc/patch_data.inc'                 ; runtime patch check data
 xstate        rb XINPUT_STATE_SIZE
 xcaps         rb XINPUT_CAPS_SIZE
 joyinfo       rd JOYINFOEX_SIZE/4
@@ -2244,7 +2253,7 @@ import kernel32,\
        OpenThread,'OpenThread',\
        WaitForSingleObject,'WaitForSingleObject',\
        GetEnvironmentVariableA,'GetEnvironmentVariableA',       GetFileAttributesA,'GetFileAttributesA',       GetFileSize,'GetFileSize',       GetPrivateProfileStringA,'GetPrivateProfileStringA',       MoveFileExA,'MoveFileExA',       GetFileAttributesExA,'GetFileAttributesExA',\
-       GetLastError,'GetLastError',\
+       FindResourceA,'FindResourceA',       LoadResource,'LoadResource',       LockResource,'LockResource',       SizeofResource,'SizeofResource',       GetLastError,'GetLastError',\
        GetLocalTime,'GetLocalTime',\
        GetModuleFileNameA,'GetModuleFileNameA',\
        GetModuleHandleA,'GetModuleHandleA',\
