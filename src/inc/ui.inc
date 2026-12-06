@@ -1404,6 +1404,8 @@ endp
 ; ---------------------------------------------------------------------------
 ; ui_free_cursor: right stick moves the cursor freely (speed ~ deflection^2).
 ui_free_cursor:
+        cmp     [m_pan_active], 0               ; the stick pans the automap
+        jne     .ret
         mov     eax, [pad_rstick]
         call    stick_dir
         jc      .ret

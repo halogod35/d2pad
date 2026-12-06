@@ -42,6 +42,7 @@ sk_danger     db 'combat_priority_range',0
 sk_hidecur    db 'hide_cursor',0
 sk_refill     db 'auto_refill',0
 sk_bhold      db 'b_hold_binds_f2',0
+sk_mappan     db 'map_pan',0
 sk_level      db 'level',0
 sk_maxkb      db 'max_kb',0
 sk_repmin     db 'repeat_min_ms',0
@@ -62,6 +63,7 @@ cfg_table:
         cfge sz_sec_feat, sk_hidecur,   cur_cfg_hide,    1,    0,     1, CK_BOOL
         cfge sz_sec_feat, sk_refill,    rf_cfg,          1,    0,     1, CK_BOOL
         cfge sz_sec_feat, sk_bhold,     cfg_bhold,       1,    0,     1, CK_BOOL
+        cfge sz_sec_feat, sk_mappan,    cfg_mappan,      1,    0,     1, CK_BOOL
         cfge sz_sec_ui,   sk_repmin,    cfg_repmin, REPEAT_MIN_DEF, 0,  2000, CK_INT
 cfg_log_entries:
         cfge sz_sec_log,  sk_level,     log_level,       1,    0,     2, CK_LEVEL
@@ -193,7 +195,7 @@ fmt_ini_badkey  db 'ini: ERROR [%s] unknown key "%s" - ignored',0
 fmt_ini_badbtn  db 'ini: ERROR [Bindings] "%s" is not a pad input (A B X Y LB RB RT L3 R3 Select Start Up Down Left Right, optionally with LT+) - ignored',0
 fmt_ini_badact  db 'ini: ERROR [Bindings] %s = "%s" is not an action - built-in %s kept',0
 fmt_ini_bind    db 'ini: [Bindings] %s = %s (built-in default %s)',0
-fmt_cfg_feat    db 'features: hide_cursor %u, auto_refill %u, b_hold_binds_f2 %u',0
+fmt_cfg_feat    db 'features: hide_cursor %u, auto_refill %u, b_hold_binds_f2 %u, map_pan %u',0
 fmt_cfg_ui      db 'ui: repeat_min_ms %u (A/X/Y/B in panels; 0 = off); shop/stash/cube clicks one at a time (quiet %u ms, timeout %u ms); in-game Enter at most every %u ms',0
 fmt_cfg_log     db 'log: level %s, max %u KB, then rotated to %s',0
 fmt_log_rotated db 'log: the previous log passed %u KB and was moved to %s',0
@@ -219,6 +221,7 @@ cfg_cone        dd 45
 cfg_lockpct     dd 150
 cfg_lock2       dd LOCK_RANGE2
 cfg_bhold       dd 1
+cfg_mappan      dd 1
 cfg_repmin      dd REPEAT_MIN_DEF   ; [UI] repeat_min_ms
 cfg_found       dd ?
 cfg_quiet       dd ?

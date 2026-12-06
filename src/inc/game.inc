@@ -150,6 +150,7 @@ proc game_tick uses ebx esi edi
     @@:
         call    handle_kreq
         call    key_hold_tick                   ; deferred key-up
+        call    map_pan_tick                    ; Select + right stick pans the automap
         call    interact_update                 ; pick + highlight the interact target
         call    handle_buttons
         call    ui_handle
@@ -1181,10 +1182,13 @@ bind_release:
         jne     @f
         call    lb_release
     @@: cmp     ebx, BI_SELECT
-        je      @f
-        cmp     ebx, BI_START
+        jne     @f
+        cmp     [m_pan_used], 0                 ; Select held for an automap pan:
+        jne     .ret                            ; not a tap
+        jmp     .tap
+    @@: cmp     ebx, BI_START
         jne     .ret
-    @@: cmp     [m_combo_used], 0               ; part of the Back + Start failsafe
+  .tap: cmp     [m_combo_used], 0               ; part of the Back + Start failsafe
         jne     .ret
         mov     ecx, [m_bind_pent+ebx*4]        ; LT held at the press ...
         test    [m_buttons], BTN_LT             ; ... or at the release
@@ -1995,9 +1999,11 @@ update_aim:
         fld     [f_ty]
         fstp    [m_face_y]
         mov     [m_face_set], 1
-    @@: mov     eax, [pad_rstick]
+    @@: mov     [m_aim_active], 0
+        cmp     [m_pan_active], 0               ; the stick pans the automap
+        jne     .ret
+        mov     eax, [pad_rstick]
         call    stick_dir
-        mov     [m_aim_active], 0
         jc      .ret
         mov     [m_aim_active], 1
         fld     [f_tx]

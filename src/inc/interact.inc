@@ -128,6 +128,8 @@ interact_update:
         call    label_nav                       ; eax = 1 while labels are on screen
         test    eax, eax
         jnz     .dir                            ; (the right stick moves the label highlight)
+        cmp     [m_pan_active], 0               ; the stick pans the automap
+        jne     .dir
         mov     eax, [pad_rstick]
         call    stick_dir
         jc      .dir
@@ -1058,6 +1060,11 @@ label_centre:
 ; (past LBL_FLICK after being back under LBL_REARM), auto-repeat while held
 ; (LBL_REPEAT1 then every LBL_REPEAT ms), else -1
 label_flick:
+        cmp     [m_pan_active], 0               ; the stick pans the automap
+        je      @f
+        or      eax, -1
+        ret
+    @@:
         movsx   eax, word [pad_rstick]          ; x
         movsx   ecx, word [pad_rstick+2]        ; y (+ up)
         mov     [m_lbl_sx], eax

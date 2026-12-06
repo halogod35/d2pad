@@ -92,6 +92,9 @@ D2C_MOUSEY          = 11B824h
 D2C_SEL_FLAG_A      = 11C2F4h   ; hovered-unit state; ClickMap's ground path zeroes both
 D2C_SEL_FLAG_B      = 11C2F8h
 D2C_UITABLE         = 0FAD80h   ; DWORD[26h], non-zero = panel open
+D2C_AM_ON           = 0FADA8h   ; automap shown (BH / D2BS AutomapOn; flipped by the Tab toggle +3B8B0)
+D2C_AM_SHIFTX       = 11C1E8h   ; automap user shift x / y (arrow keys +-16; reset by the toggle),
+D2C_AM_SHIFTY       = 11C1ECh   ;  added into the per-frame automap offset +11C1F8 (mappan.inc)
 D2C_UI_ESCMENU      = 0FADA4h   ; slot 9, first thing ClickMap reads (signature check)
 UI_COUNT            = 26h
 
@@ -346,6 +349,7 @@ TG_SIZE    = 32                 ; x0 y0 x1 y1 cx cy label item
 NAV_FIRST_MS  = 300             ; D-pad / left-stick auto-repeat
 NAV_REPEAT_MS = 110
 NAV_STICK_MIN = 16000           ; left stick deflection that counts as a direction in UI mode
+PAN_SPEED     = 10              ; automap pan: pixels per tick at full deflection
 CURSOR_SPEED  = 13              ; right stick: pixels per tick at full deflection (~60 ticks/s)
 QT_TIMEOUT_MS = 1500            ; quick-transfer step timeout
 

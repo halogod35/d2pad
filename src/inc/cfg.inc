@@ -722,7 +722,7 @@ end if
         div     ecx
         ccall   logf, fmt_cfg2, [cast_ms], [cfg_trange], [cfg_cone], eax, edx, [cfg_lock2]
         ccall   logf, fmt_cfg3, NAV_FIRST_MS, NAV_REPEAT_MS, CURSOR_SPEED
-        ccall   logf, fmt_cfg_feat, [cur_cfg_hide], [rf_cfg], [cfg_bhold]
+        ccall   logf, fmt_cfg_feat, [cur_cfg_hide], [rf_cfg], [cfg_bhold], [cfg_mappan]
         ccall   logf, fmt_cfg_ui, [cfg_repmin], CP_QUIET_MS, CP_TIMEOUT_MS, ENTER_GAP_MS
         mov     eax, [log_level]
         ccall   logf, fmt_cfg_log, [lvl_names+eax*4], [log_cap_kb], log_old_path

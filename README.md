@@ -57,7 +57,7 @@ Keep the game folder **outside** the Wine prefix and use one prefix per Proton v
 | LB | Tap: swap weapons · hold: item labels (+ right stick picks a label) | |
 | D-pad | Belt columns 1–4 | Give that potion to the mercenary |
 | L3 / R3 | Character / inventory | Mercenary / skill tree |
-| Select / Start | Automap / game menu | Skill picker / game menu |
+| Select / Start | Automap (hold + right stick: pan it) / game menu | Skill picker / game menu |
 | Back + Start (1 s) | Failsafe | |
 
 In panels: the D-pad snaps between cells and buttons, A is left click, X is right click, Y sells or transfers, B closes, and LB/RB switch tabs. Everything in world mode can be remapped. See [docs/CONTROLS.md](docs/CONTROLS.md) and [docs/CONFIG.md](docs/CONFIG.md).

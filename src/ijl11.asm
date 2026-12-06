@@ -635,6 +635,7 @@ include 'inc/cursor.inc'                ; hidden game cursor, merc panel
 include 'inc/refill.inc'                ; automatic belt refill
 include 'inc/items.inc'                 ; town_portal, merc_belt_1..4
 include 'inc/picker.inc'                ; skill-assignment picker
+include 'inc/mappan.inc'                ; Select + right stick pans the automap
 include 'inc/cfg.inc'                   ; d2pad.ini, log level / rotation
 include 'inc/movie.inc'                 ; cinematics: start / end log, pad skip
 include 'inc/xform.inc'                 ; scaled windows (D2DX): game -> client mouse points

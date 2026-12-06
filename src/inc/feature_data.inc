@@ -103,6 +103,19 @@ m_tpu_watch     dd 0
 m_tpu_merc      dd 0
 m_mb_n          dd 0
 m_mb_merc       dd 0
+; automap panning (mappan.inc)
+fmt_ev_pan_start db 'automap: pan start (Select + right stick; map shown %u, shift %d,%d) - this Select release does not toggle the map',0
+fmt_ev_pan_stop db 'automap: pan end (moved %d,%d px; map shown %u, shift now %d,%d)',0
+sz_pan_open     db 'automap (opened for a Select + right stick pan)',0
+align 4
+i_pan_speed     dd PAN_SPEED
+m_pan_active    dd 0
+m_pan_used      dd 0
+m_pan_logged    dd 0
+m_pan_sumx      dd 0
+m_pan_sumy      dd 0
+m_pan_fx        dd 0
+m_pan_fy        dd 0
 ; scaled window mapping (xform.inc)
 fmt_ev_xf_on    db 'window: client %ux%u, game %ux%u -> scaled renderer (D2DX) below d2pad (x offset %u): %s',0
 sz_xf_mapped    db 'pad mouse points are mapped to client pixels',0
