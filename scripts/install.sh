@@ -1,13 +1,14 @@
 #!/bin/sh
-# install.sh - install d2pad (controller support, ijl11.dll proxy) into Diablo II LoD 1.13c.
+# install.sh - install d2pad (controller support, ijl11.dll proxy) into Diablo II LoD.
 # Works on Linux (Wine/Proton game folder) and on Windows (Git Bash / MSYS).
 #
 #   sh install.sh [release|dev] [GAME_DIR]
 #
-#   release (default) / dev   which build to install. A release package ships the
-#                             release build next to this script; in the source tree
-#                             the builds come from build/release or build/dev
-#                             (sh scripts/build.sh).
+#   release (default) / dev   which build to install. A release package ships one
+#                             release build per game patch in bin/<patch>/ijl11.dll
+#                             (older packages: one 1.13c ijl11.dll next to this
+#                             script); in the source tree the builds come from
+#                             build/<patch>/<mode>/ (sh scripts/build.sh --patch ...).
 #   GAME_DIR                  the Diablo II folder (the one with Game.exe). Default:
 #                             found automatically - the folder above this script's
 #                             folder (the package unzipped INSIDE the game folder;
@@ -19,6 +20,11 @@
 #   cd "<game folder>/d2pad-<version>" && sh install.sh
 #   sh d2pad-<version>/install.sh                  (from the game folder)
 #   sh install.sh "/path/to/Diablo II"             (package anywhere)
+#
+# The game's patch is identified by the SHA256 of D2Win.dll (or of Game.exe when there
+# is no D2Win.dll, as in 1.14d) and the matching build is installed; an unknown patch,
+# or one the package has no build for, is refused. Each build also checks the patch
+# again when the game starts and stays inactive in any other.
 #
 # Steps (idempotent; run with the game closed):
 #   1. back up the original ijl11.dll to _orig/ (once, SHA256-checked)
@@ -36,6 +42,40 @@ sha() {
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 is_proxy() { grep -q "ijl11 proxy" "$1" 2>/dev/null; }   # string only present in d2pad
+# dll_patch DLL -> the game patch a d2pad build is for ("d2pad 1.1.0 for 1.13c (..." in its
+# version string; builds before that name no patch and are all 1.13c)
+dll_patch() {
+    v="$(grep -a -o 'd2pad [0-9][0-9A-Za-z.+-]* for [0-9][0-9a-z.]* (' "$1" 2>/dev/null | head -n 1)"
+    if [ -n "$v" ]; then v="${v##* for }"; echo "${v% (}"; else echo 1.13c; fi
+}
+# known game files: patch, file, SHA256 (the original Blizzard files)
+KNOWN="1.13c D2Win.dll a9afb52d5116f77534f3e83eeb71e6d2d980a6b1c59be5dd38d503c2334730fb
+1.13d D2Win.dll 7a08cd22d8f881dc55a9bc4c97d16b5d4ab4054ff4ca5acaa368a0d014210266
+1.13c Game.exe 74fe9c092a521f7710392548c82f81544e531107db2358617e83818874db40a2
+1.13d Game.exe 6ca6f345c11f47eaf6dc629457ec2ea0020fa7fba4aa9bb2248f911b66870ddd"
+# ci_file DIR NAME -> DIR/<name in any letter case>, or nothing
+ci_file() {
+    want="$(printf %s "$2" | tr A-Z a-z)"
+    for f in "$1"/*; do
+        if [ "$(basename "$f" | tr A-Z a-z)" = "$want" ]; then echo "$f"; return 0; fi
+    done
+    return 0
+}
+# detect_patch DIR -> sets PATCH (empty = unknown) and PATCH_HOW
+detect_patch() {
+    PATCH=; PATCH_HOW=
+    for n in D2Win.dll Game.exe; do
+        f="$(ci_file "$1" "$n")"
+        [ -n "$f" ] || continue
+        h="$(sha "$f")"
+        PATCH="$(printf '%s\n' "$KNOWN" | while read -r p kf ks; do
+                     if [ "$kf" = "$n" ] && [ "$ks" = "$h" ]; then echo "$p"; fi; done | head -n 1)"
+        PATCH_HOW="$PATCH_HOW $n SHA256 $h"
+        if [ -n "$PATCH" ]; then PATCH_HOW="$n SHA256 $h"; return 0; fi
+        if [ "$n" = D2Win.dll ]; then return 0; fi   # a D2Win.dll we do not know decides: unknown
+    done
+    return 0
+}
 has_game() { [ -f "$1/Game.exe" ] || [ -f "$1/game.exe" ] || [ -f "$1/GAME.EXE" ]; }
 game_running() {
     case "$(uname -s 2>/dev/null)" in
@@ -76,7 +116,10 @@ if [ "$GAME" = "$HERE" ]; then
     # this script sits in the game folder itself (copied out of the package)
     PKG=
     for p in "$GAME"/d2pad*/install.sh "$GAME"/d2pad*/*/install.sh; do
-        if [ -f "$p" ] && is_proxy "$(dirname "$p")/ijl11.dll"; then PKG="$(dirname "$p")"; break; fi
+        [ -f "$p" ] || continue
+        for q in "$(dirname "$p")"/ijl11.dll "$(dirname "$p")"/bin/*/ijl11.dll; do
+            if is_proxy "$q"; then PKG="$(dirname "$p")"; break 2; fi
+        done
     done
     MSG="install.sh was started from the game folder itself ($GAME).
   Run it from the d2pad folder instead: the package has its own ijl11.dll, which
@@ -101,19 +144,40 @@ if [ "$GAME" = "$HERE" ]; then
     die "$MSG"
 fi
 
-# the proxy: package (next to this script) or source tree (build/<mode>)
-if [ -f "$HERE/ijl11.dll" ] && is_proxy "$HERE/ijl11.dll"; then
-    [ "$MODE" = release ] || die "this package only contains the release build"
-    SRC="$HERE/ijl11.dll"
-    INI="$HERE/d2pad.ini"
-else
-    SRC="$HERE/../build/$MODE/ijl11.dll"
-    INI="$HERE/../config/d2pad.ini"
-    [ -f "$SRC" ] || die "no d2pad ijl11.dll next to this script and no source-tree build $SRC - in the source tree run: sh scripts/build.sh $MODE"
-fi
-is_proxy "$SRC" || die "$SRC does not look like the d2pad proxy"
-[ -f "$INI" ] || die "$INI (the default settings) missing"
 echo "install: game folder $GAME ($HOW)"
+
+# which game patch? (the DLL checks the same at start-up and stays off in any other)
+detect_patch "$GAME"
+# what this package / source tree offers
+if [ -d "$HERE/bin" ]; then
+    LAYOUT=package; HAVE="$(cd "$HERE/bin" && for d in */; do [ -f "$d/ijl11.dll" ] && printf "%s " "${d%/}"; done; true)"
+elif [ -f "$HERE/ijl11.dll" ] && is_proxy "$HERE/ijl11.dll"; then
+    LAYOUT=single; HAVE="$(dll_patch "$HERE/ijl11.dll")"
+else
+    LAYOUT=source; HAVE="$(cd "$HERE/../build" 2>/dev/null && for d in */; do [ -f "$d$MODE/ijl11.dll" ] && printf "%s " "$(dll_patch "$d$MODE/ijl11.dll")"; done; true)"
+fi
+[ -n "$PATCH" ] || die "unknown Diablo II version in $GAME -$PATCH_HOW
+  (SHA256 of the files above; d2pad knows the original Blizzard files of 1.13c and 1.13d).
+  Builds available here: ${HAVE:-none}. Nothing was changed."
+echo "install: game patch $PATCH ($PATCH_HOW)"
+case "$LAYOUT" in
+    package)
+        [ "$MODE" = release ] || die "this package only contains release builds"
+        SRC="$HERE/bin/$PATCH/ijl11.dll"
+        INI="$HERE/d2pad.ini" ;;
+    single)
+        [ "$MODE" = release ] || die "this package only contains the release build"
+        SRC="$HERE/ijl11.dll"
+        INI="$HERE/d2pad.ini" ;;
+    source)
+        SRC="$HERE/../build/$(printf %s "$PATCH" | tr -d .)/$MODE/ijl11.dll"
+        INI="$HERE/../config/d2pad.ini" ;;
+esac
+[ -f "$SRC" ] || die "no d2pad build for $PATCH here ($SRC); builds available: ${HAVE:-none}
+  (in the source tree: sh scripts/build.sh --patch $(printf %s "$PATCH" | tr -d .) $MODE). Nothing was changed."
+is_proxy "$SRC" || die "$SRC does not look like the d2pad proxy"
+[ "$(dll_patch "$SRC")" = "$PATCH" ] || die "$SRC is the d2pad build for $(dll_patch "$SRC"), the game is $PATCH. Nothing was changed."
+[ -f "$INI" ] || die "$INI (the default settings) missing"
 if game_running; then die "Game.exe is running - close the game first (on Linux, also let Wine/Proton finish)"; fi
 
 cd "$GAME"
@@ -125,7 +189,7 @@ if [ ! -e _orig/ijl11.dll ]; then
         if is_proxy ijl11.dll; then
             die "ijl11.dll in the game folder is already d2pad but _orig/ijl11.dll is missing - restore the original manually"
         fi
-        die "ijl11.dll SHA256 $(sha ijl11.dll) != expected original $ORIG_SHA (is this Diablo II 1.13c?)"
+        die "ijl11.dll SHA256 $(sha ijl11.dll) != expected original $ORIG_SHA (the Intel JPEG library of 1.13c / 1.13d)"
     fi
     cp -p ijl11.dll _orig/ijl11.dll
     echo "install: backed up the original ijl11.dll to _orig/"
@@ -160,7 +224,7 @@ for f in xinput*.dll XInput*.dll fakexinput.dll; do
 done
 [ -e d2pad_test.txt ] && echo "install: WARNING: d2pad_test.txt present - a dev build would run it as a test script" >&2
 
-echo "install: OK ($MODE build) in $GAME"
+echo "install: OK ($MODE build for $PATCH) in $GAME"
 echo "  ijl11.dll  = d2pad    $(sha ijl11.dll)"
 echo "  ijl11o.dll = original $(sha ijl11o.dll)"
 echo "  d2pad.ini  = $(cmp -s d2pad.ini d2pad.ini.default && echo defaults || echo 'your settings')"
