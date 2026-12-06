@@ -103,3 +103,15 @@ m_tpu_watch     dd 0
 m_tpu_merc      dd 0
 m_mb_n          dd 0
 m_mb_merc       dd 0
+; scaled window mapping (xform.inc)
+fmt_ev_xf_on    db 'window: client %ux%u, game %ux%u -> scaled renderer (D2DX); pad mouse points are mapped to client pixels (x offset %u)',0
+fmt_ev_xf_off   db 'window: client area = game size %ux%u -> no mouse mapping',0
+align 4
+xf_rect         dd 0,0,0,0
+xf_on           dd 0
+xf_cw           dd 0
+xf_ch           dd 1
+xf_gh           dd 1
+xf_ox           dd 0
+xf_last_c       dd -1
+xf_last_g       dd -1

@@ -110,7 +110,7 @@ Verified in play by the author (Windows 10 and Linux with Lutris + Proton 7, 8Bi
 ## Known limitations
 
 - 1.13c only, single player only. Pad 0 only, XInput only, no rumble.
-- Renderer mods other than D2DX are untested. With D2DX, set `noclipcursor=true` (see [docs/LINUX.md](docs/LINUX.md#7-renderers)).
+- Renderer mods other than D2DX are untested (see [docs/LINUX.md](docs/LINUX.md#7-renderers)).
 - Cinematics: with the stock renderer they don't show a picture under Lutris + Proton 7, and the Windows test install with `-w` plays none. With **D2DX** they play under Proton 7, and A, B or Start skip them (verified).
 - F9/F10/F11 icon labels only show if a key is bound to those skills in Configure Controls (cosmetic).
 - `-3dfx` needs a Glide wrapper (`glide3x.dll` from D2DX or nGlide); without one the game exits at once.

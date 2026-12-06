@@ -1344,11 +1344,14 @@ endp
 
 ; mouse_msg(msg, wparam) at m_cx, m_cy
 proc mouse_msg msg, wparam
+        mov     eax, [m_base]                   ; scaled window (D2DX): game -> client pixels
+        stdcall xf_update, [eax+D2C_SCREEN_W], [eax+D2C_SCREEN_H]
         mov     eax, [m_cy]
         shl     eax, 16
         mov     ecx, [m_cx]
         and     ecx, 0FFFFh
         or      eax, ecx
+        call    xf_lparam
         invoke  CallWindowProcA, [chain_proc], [hwnd_game], [msg], [wparam], eax
         mov     eax, [m_base]                   ; keep our copy equal to the game's
         mov     ecx, [eax+D2C_MOUSEX]

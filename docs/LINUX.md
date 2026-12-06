@@ -121,11 +121,9 @@ d2pad works with the game's stock renderer in windowed mode (`-w`) and with **D2
 
 ### D2DX settings
 
-D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. **Only one setting is required for d2pad:**
+D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. None of its settings is required for d2pad: D2DX draws the game scaled up into a bigger window (or the full screen) and converts mouse positions from window pixels to game pixels; d2pad detects the scaled window and sends its cursor positions in window pixels, so snapping lands on target at any window size. The log shows one `window: client WxH, game WxH -> scaled renderer` line when this mapping is active.
 
-- `noclipcursor=true` — **required.** Without it the snapped cursor lands in the wrong place about half the time; with it, it is always right.
-
-Everything else is taste. A setup that keeps the original look and feel (all opt-outs default to `false`):
+Everything is taste. A setup that keeps the original look and feel (all opt-outs default to `false`):
 
 ```ini
 [window]
@@ -138,7 +136,7 @@ size=[-1,-1]
 filtering=0
 
 [optouts]
-noclipcursor=true        # required for d2pad's cursor snapping
+noclipcursor=true        # let the mouse leave the window (taste)
 nofpsfix=true            # otherwise the character-select idle animations run too fast
 noresmod=false           # purist choice; no difference for d2pad
 nowide=false             # either works; snapping and scaling also work in widescreen

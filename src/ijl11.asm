@@ -590,6 +590,7 @@ proc d2pad_wndproc hwnd, msg, wparam, lparam
         ret
   .realmove:   ; a move onto the game's own cursor position is an echo of our
         ; parking (e.g. a clamp / SetCursorPos inside the game), not the player
+        call    xf_game                         ; client -> game pixels (scaled window)
         mov     ecx, [m_base]
         test    ecx, ecx
         jz      @f
@@ -614,6 +615,7 @@ include 'inc/items.inc'                 ; town_portal, merc_belt_1..4
 include 'inc/picker.inc'                ; skill-assignment picker
 include 'inc/cfg.inc'                   ; d2pad.ini, log level / rotation
 include 'inc/movie.inc'                 ; cinematics: start / end log, pad skip
+include 'inc/xform.inc'                 ; scaled windows (D2DX): game -> client mouse points
 
 ; ---------------------------------------------------------------------------
 ; poll_xinput: worker. Writes xi_* (0 when no pad). Change-only log.
@@ -2228,7 +2230,7 @@ import kernel32,\
 
 import user32,\
        CallWindowProcA,'CallWindowProcA',\
-       GetWindowLongA,'GetWindowLongA',       GetWindowThreadProcessId,'GetWindowThreadProcessId',       IsWindow,'IsWindow',       MapVirtualKeyA,'MapVirtualKeyA',\
+       GetClientRect,'GetClientRect',       GetWindowLongA,'GetWindowLongA',       GetWindowThreadProcessId,'GetWindowThreadProcessId',       IsWindow,'IsWindow',       MapVirtualKeyA,'MapVirtualKeyA',\
        PeekMessageA,'PeekMessageA',       TranslateMessage,'TranslateMessage',       DispatchMessageA,'DispatchMessageA',       PostQuitMessage,'PostQuitMessage',\
        PostMessageA,'PostMessageA',       PostThreadMessageA,'PostThreadMessageA',\
        SetCursor,'SetCursor',       SetWindowLongA,'SetWindowLongA',       ShowCursor,'ShowCursor',\

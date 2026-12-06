@@ -703,11 +703,13 @@ proc menu_move x, y
 endp
 
 proc menu_mouse msg, wparam
+        stdcall xf_update, MENU_W, MENU_H       ; scaled window (D2DX): game -> client pixels
         mov     eax, [mn_my]
         shl     eax, 16
         mov     ecx, [mn_mx]
         and     ecx, 0FFFFh
         or      eax, ecx
+        call    xf_lparam
         mov     [m_real_mm], -1                 ; a real repeat afterwards is not 'ours'
         invoke  CallWindowProcA, [chain_proc], [hwnd_game], [msg], [wparam], eax
         ret
