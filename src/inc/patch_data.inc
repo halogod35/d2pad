@@ -45,3 +45,4 @@ fmt_pc_fixfail db 'd2pad: could not set the %s values in d2pad itself (%u of %u 
 
 FMT_XBUF_SIZE = 600
 fmt_xbuf      rb FMT_XBUF_SIZE  ; logf: a format with its patch escapes expanded
+arg_xbuf      rb FMT_XBUF_SIZE  ; a %s argument with escapes (fmt_expand_to)

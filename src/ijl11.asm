@@ -226,8 +226,20 @@ logf:
 ; the patch escapes expanded (patch_tab.inc / patchval.inc): 10h + k = text k of the
 ; running patch ('D2Client' / 'Game.exe' ...), 1Fh id n = patch value id as n hex
 ; digits. Before a patch is selected the texts read '?'. Keeps eax, edx.
+; Only the format is expanded: a %s argument with escapes goes through
+; fmt_expand_to first (edi = another FMT_XBUF_SIZE buffer, e.g. arg_xbuf).
+; Worker thread only (static buffers).
 fmt_expand:
+        push    edi
+        mov     edi, fmt_xbuf
+        call    fmt_expand_to
+        pop     edi
+        ret
+; fmt_expand_to: ecx = text, edi = buffer -> ecx = the text, or the buffer holding it
+; expanded. Keeps eax, edx, esi, edi.
+fmt_expand_to:
         push    eax edx esi edi
+        push    edi                             ; [esp] = the buffer
         mov     esi, ecx
   .scan:
         mov     al, [esi]
@@ -239,7 +251,7 @@ fmt_expand:
         cmp     al, 1Fh
         ja      .scan
         mov     esi, ecx                        ; escapes present: copy + expand
-        mov     edi, fmt_xbuf
+        mov     edi, [esp]
   .c:   lodsb
         cmp     al, 10h
         jb      .put
@@ -257,7 +269,9 @@ fmt_expand:
         mov     [edi], dl
         inc     eax
         inc     edi
-        cmp     edi, fmt_xbuf+FMT_XBUF_SIZE-16
+        mov     ecx, [esp]
+        add     ecx, FMT_XBUF_SIZE-16
+        cmp     edi, ecx
         jb      .t
         jmp     .c
   .hex: movzx   eax, byte [esi]                 ; id
@@ -283,12 +297,15 @@ fmt_expand:
   .put: stosb
         test    al, al
         jz      .done
-        cmp     edi, fmt_xbuf+FMT_XBUF_SIZE-1
+        mov     ecx, [esp]
+        add     ecx, FMT_XBUF_SIZE-1
+        cmp     edi, ecx
         jb      .c
         mov     byte [edi], 0
   .done:
-        mov     ecx, fmt_xbuf
-  .r:   pop     edi esi edx eax
+        mov     ecx, [esp]
+  .r:   pop     eax                             ; (the buffer)
+        pop     edi esi edx eax
         ret
 
 

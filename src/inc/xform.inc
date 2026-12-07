@@ -219,7 +219,14 @@ end if
         test    edi, edi
         jz      @f
         mov     eax, sz_mp_forced
-    @@: ccall   logf, fmt_mp_case, esi, [mp_case_names+ebx*4], eax
+    @@: push    eax
+        mov     ecx, [mp_case_names+ebx*4]      ; the case text names TXT_WIN (an escape):
+        push    edi                             ; expand it, logf only expands the format
+        mov     edi, arg_xbuf
+        call    fmt_expand_to
+        pop     edi
+        pop     eax
+        ccall   logf, fmt_mp_case, esi, ecx, eax
         pop     edi esi ebx
         ret
 
