@@ -5,7 +5,8 @@
 #   sh scripts/build.sh release          build/113c/release/ijl11.dll  (d2pad.ini only)
 #   sh scripts/build.sh dev              build/113c/dev/ijl11.dll      (+ D2PAD_SCRIPT test engine, dev ops,
 #                                                                        D2PAD_* environment overrides)
-#   sh scripts/build.sh tests            build/tests/: testhost.exe, fakexinput.dll, vpad.dll
+#   sh scripts/build.sh tests            build/tests/: testhost.exe, fakexinput.dll, vpad.dll,
+#                                        fakegame113.exe, fakegame114.exe
 #   sh scripts/build.sh release dev tests
 #   sh scripts/build.sh --patch 113d release      the build for another game patch
 #   sh scripts/build.sh --patch all release       every patch in src/patch/ (one DLL each)
@@ -97,6 +98,10 @@ for t in $targets; do
             for f in testhost fakexinput vpad; do
                 e=exe; grep -qi '^format.* dll' "$ROOT/tests/$f.asm" && e=dll
                 (cd "$ROOT/tests" && "$FASM" "$f.asm" "../build/tests/$f.$e")
+            done
+            # stand-in Game.exe files for tests/stage.sh's patch-identity stages
+            for g in 113 114; do
+                (cd "$ROOT/tests" && "$FASM" fakegame.asm "../build/tests/fakegame$g.exe" -d FG=$g)
             done
             ;;
         *) die "unknown target '$t' (release | dev | tests)" ;;
