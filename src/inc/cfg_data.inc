@@ -1,8 +1,11 @@
 ; cfg_data.inc - config data: version string, d2pad.ini tables, bindings, log state.
 ; Included into ijl11.asm's .data section.
 
-; --- version: "d2pad 1.1.0 for 1.13c (release build 2026-12-06)" ---
-sz_version    db 'd2pad ', D2PAD_VERSION, ' for ', PATCH_NAME
+; --- version: "d2pad 1.1.0 for 1.13c, 1.13d, 1.14d (release build 2026-12-06)" ---
+; The installers read the patch list after ' for ' from the DLL file. It lives in the
+; patch table section (.d2pt, pt_section), as its length depends on the build mode.
+macro version_string {
+sz_version    db 'd2pad ', D2PAD_VERSION, ' for ', PT_SUPPORTED
 if DEV
               db ' (dev build '
 else
@@ -11,7 +14,7 @@ end if
               db '0'+(BUILD_YMD/10000000) mod 10, '0'+(BUILD_YMD/1000000) mod 10
               db '0'+(BUILD_YMD/100000) mod 10, '0'+(BUILD_YMD/10000) mod 10, '-'
               db '0'+(BUILD_YMD/1000) mod 10, '0'+(BUILD_YMD/100) mod 10, '-'
-              db '0'+(BUILD_YMD/10) mod 10, '0'+BUILD_YMD mod 10, ')',0
+              db '0'+(BUILD_YMD/10) mod 10, '0'+BUILD_YMD mod 10, ')',0 }
 
 sz_ininame    db INI_FILE_NAME,0
 sz_oldlogname db OLD_LOG_NAME,0

@@ -47,13 +47,13 @@ map_pan_tick:
         fldz
         fst     [m_pan_fx]
         fstp    [m_pan_fy]
-        cmp     dword [ebx+D2C_AM_ON], 0
+pv      cmp     dword [ebx+D2C_AM_ON], 0
         jne     .start
         stdcall run_cmd, CMD_AUTOMAP, sz_pan_open ; map closed: open it first
   .start:
-        stdcall ev, fmt_ev_pan_start, [ebx+D2C_AM_ON], [ebx+D2C_AM_SHIFTX], [ebx+D2C_AM_SHIFTY], 0, 0, 0
+pv      stdcall ev, fmt_ev_pan_start, [ebx+D2C_AM_ON], [ebx+D2C_AM_SHIFTX], [ebx+D2C_AM_SHIFTY], 0, 0, 0
         mov     [m_pan_logged], 1
-  .on:  cmp     dword [ebx+D2C_AM_ON], 0        ; the game refused (shop / stash gate):
+  .on:  pv cmp     dword [ebx+D2C_AM_ON], 0        ; the game refused (shop / stash gate):
         je      .ret                            ; the stick keeps its normal meaning
         mov     [m_pan_active], 1
         fld     [f_tmag]                        ; speed ~ deflection^2, >= 0.5 px per tick
@@ -70,7 +70,7 @@ map_pan_tick:
         fld     [m_pan_fx]                      ; whole pixels into the shift, keep the rest
         fistp   [m_tmp]
         mov     eax, [m_tmp]
-        add     [ebx+D2C_AM_SHIFTX], eax
+pv      add     [ebx+D2C_AM_SHIFTX], eax
         add     [m_pan_sumx], eax
         fild    [m_tmp]
         fsubr   [m_pan_fx]
@@ -78,7 +78,7 @@ map_pan_tick:
         fld     [m_pan_fy]
         fistp   [m_tmp]
         mov     eax, [m_tmp]
-        add     [ebx+D2C_AM_SHIFTY], eax
+pv      add     [ebx+D2C_AM_SHIFTY], eax
         add     [m_pan_sumy], eax
         fild    [m_tmp]
         fsubr   [m_pan_fy]
@@ -88,7 +88,7 @@ map_pan_tick:
         cmp     [m_pan_logged], 0               ; of the gesture, one log line
         je      .ret
         mov     [m_pan_logged], 0
-        stdcall ev, fmt_ev_pan_stop, [m_pan_sumx], [m_pan_sumy], [ebx+D2C_AM_ON], [ebx+D2C_AM_SHIFTX], [ebx+D2C_AM_SHIFTY], 0
+pv      stdcall ev, fmt_ev_pan_stop, [m_pan_sumx], [m_pan_sumy], [ebx+D2C_AM_ON], [ebx+D2C_AM_SHIFTX], [ebx+D2C_AM_SHIFTY], 0
         mov     [m_pan_sumx], 0
         mov     [m_pan_sumy], 0
   .ret: pop     ebx

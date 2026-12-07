@@ -87,13 +87,13 @@ menu_leave:
 menu_build:
         push    ebx esi edi ebp
         mov     ebx, [d2win_base]
-        mov     eax, [ebx+D2W_FOCUSCTL]
+pv      mov     eax, [ebx+D2W_FOCUSCTL]
         mov     [mn_focus], eax
-        mov     esi, [ebx+D2W_MODALCTL]
+pv      mov     esi, [ebx+D2W_MODALCTL]
         mov     [mn_modal], esi
         test    esi, esi
         jnz     @f
-        mov     esi, [ebx+D2W_FIRSTCTL]
+pv      mov     esi, [ebx+D2W_FIRSTCTL]
     @@: mov     [mn_head], esi
         gm_bitmasks eax, ebx                    ; -> Fog gdwBitMasks
         mov     ecx, [eax]

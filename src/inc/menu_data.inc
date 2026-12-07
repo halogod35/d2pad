@@ -1,5 +1,5 @@
 ; menu_data.inc - menus data (included into ijl11.asm's .data section)
-sz_d2win        db MOD_D2WIN,0
+sz_d2win        db DLL_D2WIN,0          ; 1.13 module model only (gm_module)
 sz_cursor       db '(cursor)',0
 sz_w_create     db 'CREATE',0
 sz_w_delete     db 'DELETE',0

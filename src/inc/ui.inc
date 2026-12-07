@@ -35,7 +35,7 @@ ui_update_mode:
         ; take control; a slot the Back+Start failsafe snapshotted (m_ui_ign)
         ; is skipped until the game clears it. Everything else is ignored and
         ; logged once per game.
-        mov     eax, [ebx+D2C_UITABLE+esi*4]
+pv      mov     eax, [ebx+D2C_UITABLE+esi*4]
         test    eax, eax
         jnz     .set
         btr     dword [m_ui_ign], esi           ; closed: the failsafe's ignore ends
@@ -73,18 +73,18 @@ ui_update_mode:
         mov     [m_ui_prev_ok], 1
         ; Esc menu (9) and the NPC dialog menu (8) are navigated with the game's
         ; own menu keys (verified: arrows move the highlight, Enter activates)
-        mov     eax, [ebx+D2C_UI_ESCMENU]
+pv      mov     eax, [ebx+D2C_UI_ESCMENU]
         test    eax, eax
         jnz     @f
-        mov     eax, [ebx+D2C_UITABLE+08h*4]
+pv      mov     eax, [ebx+D2C_UITABLE+08h*4]
         test    eax, eax
         jz      @f
-        mov     ecx, [ebx+D2C_UITABLE+0Ch*4]   ; trading: the grids take over
-        or      ecx, [ebx+D2C_UITABLE+01h*4]
-        or      ecx, [ebx+D2C_UITABLE+19h*4]
-        or      ecx, [ebx+D2C_UITABLE+1Ah*4]
-        or      ecx, [ebx+D2C_UITABLE+14h*4]
-        or      ecx, [ebx+D2C_UITABLE+17h*4]
+pv      mov     ecx, [ebx+D2C_UITABLE+0Ch*4]   ; trading: the grids take over
+pv      or      ecx, [ebx+D2C_UITABLE+01h*4]
+pv      or      ecx, [ebx+D2C_UITABLE+19h*4]
+pv      or      ecx, [ebx+D2C_UITABLE+1Ah*4]
+pv      or      ecx, [ebx+D2C_UITABLE+14h*4]
+pv      or      ecx, [ebx+D2C_UITABLE+17h*4]
         jz      @f
         xor     eax, eax
     @@: mov     [m_ui_esc], eax
@@ -94,15 +94,15 @@ ui_update_mode:
         test    edi, edi
         jz      .leave
         ; enter UI mode: adopt the game's cursor, nothing snapped yet
-        mov     eax, [ebx+D2C_MOUSEX]
+pv      mov     eax, [ebx+D2C_MOUSEX]
         mov     [m_cx], eax
-        mov     ecx, [ebx+D2C_MOUSEY]
+pv      mov     ecx, [ebx+D2C_MOUSEY]
         mov     [m_cy], ecx
         mov     [m_snap], 0
         mov     [m_nav_dir], -1
         mov     [m_qt_phase], 0
         mov     [m_ci_prev], -1                 ; log the cursor item state once
-        stdcall ev, fmt_ev_uimode_on, eax, ecx, [ebx+D2C_SCREEN_W], [ebx+D2C_SCREEN_H], [ebx+D2C_HIRES], [ebx+D2C_EXPANSION]
+pv      stdcall ev, fmt_ev_uimode_on, eax, ecx, [ebx+D2C_SCREEN_W], [ebx+D2C_SCREEN_H], [ebx+D2C_HIRES], [ebx+D2C_EXPANSION]
         cmp     [m_hires_logged], 0
         jne     .ret
         mov     [m_hires_logged], 1
@@ -110,7 +110,7 @@ ui_update_mode:
         jmp     .ret
   .leave:
         call    ui_release_all
-        stdcall ev, fmt_ev_uimode_off, [ebx+D2C_MOUSEX], [ebx+D2C_MOUSEY], 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_uimode_off, [ebx+D2C_MOUSEX], [ebx+D2C_MOUSEY], 0, 0, 0, 0
   .ret: pop     edi esi ebx
         ret
 
@@ -120,7 +120,7 @@ ui_update_mode:
 ; the act tabs. The panel opens on the current act, so d2pad's tracked act tab
 ; (LB/RB) is set to it as well. Up past the top row still reaches the tabs.
 ui_wp_default:
-        cmp     dword [ebx+D2C_UITABLE+14h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+14h*4], 0
         jne     @f
         mov     [m_wp_open], 0                  ; closed
         ret
@@ -257,8 +257,8 @@ ui_handle:
         call    click_pace_tick                 ; one shop/stash click in flight
         ; --- cursor: the game's MouseX/Y are the truth. A change we did not make
         ; (real mouse) is adopted and un-snaps.
-        mov     eax, [ebx+D2C_MOUSEX]
-        mov     ecx, [ebx+D2C_MOUSEY]
+pv      mov     eax, [ebx+D2C_MOUSEX]
+pv      mov     ecx, [ebx+D2C_MOUSEY]
         cmp     eax, [m_cx]
         jne     .ext
         cmp     ecx, [m_cy]
@@ -284,7 +284,7 @@ ui_handle:
         call    picker_default                  ; snap / finish a pending A (slot 03)
         call    ui_free_cursor
         call    ui_nav_input
-        cmp     dword [ebx+D2C_UITABLE+03h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+03h*4], 0
         je      .plain
         call    picker_buttons                  ; the picker owns the face buttons
         jmp     .bdone
@@ -352,7 +352,7 @@ ui_escmenu:
 ; trade_prompt_watch -> eax = 1 while the prompt is open (ebx = D2Client)
 trade_prompt_watch:
         xor     eax, eax
-        cmp     dword [ebx+D2C_TRADE_STATE], TRADE_PROMPT
+pv      cmp     dword [ebx+D2C_TRADE_STATE], TRADE_PROMPT
         jne     @f
         call    cp_panels                       ; only over the shop / trade screen
         cmp     eax, 1
@@ -375,7 +375,7 @@ trade_prompt_watch:
   .closed:
         mov     eax, [m_now]
         sub     eax, [m_tp_t]
-        stdcall ev, fmt_ev_tp_close, [ebx+D2C_TRADE_STATE], [m_tp_gold], [g_gold], eax, [m_tp_how], 0
+pv      stdcall ev, fmt_ev_tp_close, [ebx+D2C_TRADE_STATE], [m_tp_gold], [g_gold], eax, [m_tp_how], 0
         mov     [m_tp_how], sz_tp_how_game
         pop     eax
   .ret: ret
@@ -424,7 +424,7 @@ ui_prompt:
 ; the chat box is open, and at most one per ENTER_GAP_MS (and repeat_min_ms).
 ; gate_watch closes a chat box that still opens within ENTER_GUARD_MS.
 enter_allowed:
-        cmp     dword [ebx+D2C_UITABLE+UI_CHAT*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+UI_CHAT*4], 0
         jne     .no
         cmp     [m_enter_armed], 0
         je      .ok
@@ -487,14 +487,14 @@ ui_turbo_filter:
 ; CP_TIMEOUT_MS: logged, clicks allowed again.
 cp_panels:      ; -> eax = 1 shop/trade, 2 stash/cube, 0 none (ebx = D2Client)
         mov     eax, 1
-        cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         jne     .r
-        cmp     dword [ebx+D2C_UITABLE+17h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+17h*4], 0
         jne     .r
         inc     eax
-        cmp     dword [ebx+D2C_UITABLE+19h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+19h*4], 0
         jne     .r
-        cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
         jne     .r
         xor     eax, eax
   .r:   ret
@@ -510,7 +510,7 @@ click_pace_tick:
         jz      .free                           ; panel closed: nothing to wait for
         cmp     eax, 1
         jne     .idle
-        mov     ecx, [ebx+D2C_TRADE_STATE]
+pv      mov     ecx, [ebx+D2C_TRADE_STATE]
         cmp     ecx, 4
         jbe     .idle
         mov     [m_sp_seen], 1                  ; a transaction is running
@@ -522,7 +522,7 @@ click_pace_tick:
   .idle:
         cmp     [m_sp_seen], 0
         jne     .done
-        mov     edx, [ebx+D2C_CURSORITEM]
+pv      mov     edx, [ebx+D2C_CURSORITEM]
         cmp     edx, [m_sp_ci]
         jne     .done
         mov     edx, [g_gold]
@@ -533,10 +533,10 @@ click_pace_tick:
   .tmo: cmp     [m_sp_age], CP_TIMEOUT_MS
         jb      .ret
         mov     [m_sp_busy], 0
-        stdcall ev, fmt_ev_cp_tmo, [m_sp_age], [ebx+D2C_TRADE_STATE], [m_sp_gold], [g_gold], [ebx+D2C_CURSORITEM], 0
+pv      stdcall ev, fmt_ev_cp_tmo, [m_sp_age], [ebx+D2C_TRADE_STATE], [m_sp_gold], [g_gold], [ebx+D2C_CURSORITEM], 0
         ret
   .done:
-        stdcall ev, fmt_ev_cp_done, [m_sp_age], [ebx+D2C_TRADE_STATE], [m_sp_gold], [g_gold], [ebx+D2C_CURSORITEM], 0
+pv      stdcall ev, fmt_ev_cp_done, [m_sp_age], [ebx+D2C_TRADE_STATE], [m_sp_gold], [g_gold], [ebx+D2C_CURSORITEM], 0
   .free:
         mov     [m_sp_busy], 0
   .ret: ret
@@ -555,7 +555,7 @@ click_pace_gate:
         jne     .hold
         cmp     eax, 1
         jne     .go
-        cmp     dword [ebx+D2C_TRADE_STATE], 4
+pv      cmp     dword [ebx+D2C_TRADE_STATE], 4
         ja      .hold
   .go:  mov     [m_sp_arm], 1
   .r:   ret
@@ -570,7 +570,7 @@ click_pace_gate:
         je      @f
         mov     ecx, fmt_ev_cp_hold
     @@: mov     [m_sp_logged], 1
-        stdcall ev, ecx, eax, [ebx+D2C_TRADE_STATE], [m_sp_busy], 0, 0, 0
+pv      stdcall ev, ecx, eax, [ebx+D2C_TRADE_STATE], [m_sp_busy], 0, 0, 0
         ret
 
 click_pace_start:
@@ -581,15 +581,15 @@ click_pace_start:
         mov     [m_sp_seen], 0
         mov     eax, [m_now]
         mov     [m_sp_t], eax
-        mov     eax, [ebx+D2C_CURSORITEM]       ; NB: sampled AFTER the click; a
+pv      mov     eax, [ebx+D2C_CURSORITEM]       ; NB: sampled AFTER the click; a
         mov     [m_sp_ci], eax                  ; synchronous pick-up is already in it
         mov     eax, [g_gold]                   ; gold of this tick (before the click)
         mov     [m_sp_gold], eax
-        mov     eax, [ebx+D2C_TRADE_STATE]
+pv      mov     eax, [ebx+D2C_TRADE_STATE]
         cmp     eax, 4
         jbe     @f
         mov     [m_sp_seen], 1                  ; the click started a transaction
-    @@: stdcall ev, fmt_ev_cp_start, [ebx+D2C_TRADE_STATE], [m_sp_ci], [m_sp_gold], 0, 0, 0
+    @@: pv stdcall ev, fmt_ev_cp_start, [ebx+D2C_TRADE_STATE], [m_sp_ci], [m_sp_gold], 0, 0, 0
   .r:   ret
 
 ; proc key_hold(vk, ms): key down now, key up after ms (key_hold_tick, every tick
@@ -624,7 +624,7 @@ key_hold_release:
 ; ui_cursor_item: track the item on the cursor; remember where it was picked
 ; up (so B can put it back) and its size (placement hover point).
 ui_cursor_item:
-        mov     eax, [ebx+D2C_CURSORITEM]
+pv      mov     eax, [ebx+D2C_CURSORITEM]
         mov     [m_ci], eax
         cmp     eax, [m_ci_prev]
         je      .ret
@@ -709,34 +709,34 @@ build_targets:
         mov     [m_tg_nfixed], eax
         ; grids (+ their items) for the open panels. The inventory is also on
         ; screen (UI slot 1 stays 0) with the stash, cube, vendor and trade.
-        mov     eax, [ebx+D2C_UITABLE+01h*4]
-        or      eax, [ebx+D2C_UITABLE+19h*4]
-        or      eax, [ebx+D2C_UITABLE+1Ah*4]
-        or      eax, [ebx+D2C_UITABLE+0Ch*4]
-        or      eax, [ebx+D2C_UITABLE+17h*4]
+pv      mov     eax, [ebx+D2C_UITABLE+01h*4]
+pv      or      eax, [ebx+D2C_UITABLE+19h*4]
+pv      or      eax, [ebx+D2C_UITABLE+1Ah*4]
+pv      or      eax, [ebx+D2C_UITABLE+0Ch*4]
+pv      or      eax, [ebx+D2C_UITABLE+17h*4]
         jz      @f
-        lea     eax, [ebx+D2C_INV_GRID]
+pv      lea     eax, [ebx+D2C_INV_GRID]
         stdcall add_grid, TG_INV, eax, 0
         mov     esi, inv_comp_rvas
         mov     edi, TG_EQUIP
         call    add_comps
-    @@: cmp     dword [ebx+D2C_UITABLE+19h*4], 0
+    @@: pv cmp     dword [ebx+D2C_UITABLE+19h*4], 0
         je      .nostash
-        lea     eax, [ebx+D2C_BIGBANK_GRID]
-        cmp     dword [ebx+D2C_EXPANSION], 0
+pv      lea     eax, [ebx+D2C_BIGBANK_GRID]
+pv      cmp     dword [ebx+D2C_EXPANSION], 0
         jne     @f
-        lea     eax, [ebx+D2C_BANK_GRID]
+pv      lea     eax, [ebx+D2C_BANK_GRID]
     @@: stdcall add_grid, TG_STASH, eax, 4
   .nostash:
-        cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
         je      @f
-        lea     eax, [ebx+D2C_CUBE_GRID]
+pv      lea     eax, [ebx+D2C_CUBE_GRID]
         stdcall add_grid, TG_CUBE, eax, 3
-    @@: cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
+    @@: pv cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         je      @f
-        lea     eax, [ebx+D2C_STORE_GRID]
+pv      lea     eax, [ebx+D2C_STORE_GRID]
         stdcall add_grid, TG_STORE, eax, -2      ; -2: the vendor's items on the current tab
-    @@: cmp     dword [ebx+D2C_UITABLE+24h*4], 0
+    @@: pv cmp     dword [ebx+D2C_UITABLE+24h*4], 0
         je      @f
         mov     esi, merc_comp_rvas
         mov     edi, TG_MERC
@@ -849,7 +849,7 @@ proc add_grid uses ebx esi edi, group, layout, loc
         test    eax, eax
         jz      .cells
         mov     ecx, [m_base]
-        movzx   ecx, byte [ecx+D2C_STORE_TAB]
+pv      movzx   ecx, byte [ecx+D2C_STORE_TAB]
         mov     [loc], ecx
   .owner:
         mov     eax, [eax+UNIT_INVENTORY]
@@ -1072,7 +1072,7 @@ add_fixed:
   .e:   movzx   eax, byte [esi]
         cmp     eax, 0FFh
         je      .done
-        cmp     dword [ebx+D2C_UITABLE+eax*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         je      .n
         movzx   eax, byte [esi+1]
         call    anchor_xy                       ; eax/edx = origin
@@ -1112,13 +1112,13 @@ add_fixed:
 ; the same origin from the screen size, which is what inventory.txt holds
 ; (640x480: 320,0; 800x600: 400,60 - hi-res records).
 inv_origin:
-        mov     eax, [ebx+D2C_INV_RECT+RECT_L]
-        mov     edx, [ebx+D2C_INV_RECT+RECT_T]
-        cmp     [ebx+D2C_INV_RECT+RECT_R], eax  ; valid rect: r > l
+pv      mov     eax, [ebx+D2C_INV_RECT+RECT_L]
+pv      mov     edx, [ebx+D2C_INV_RECT+RECT_T]
+pv      cmp     [ebx+D2C_INV_RECT+RECT_R], eax  ; valid rect: r > l
         jg      .ret
-        mov     eax, [ebx+D2C_SCREEN_W]
+pv      mov     eax, [ebx+D2C_SCREEN_W]
         shr     eax, 1
-        mov     edx, [ebx+D2C_SCREEN_H]
+pv      mov     edx, [ebx+D2C_SCREEN_H]
         sub     edx, 480
         sar     edx, 1
   .ret: ret
@@ -1137,13 +1137,13 @@ anchor_xy:
         sub     eax, 320
         ret
   .ctop:
-        mov     eax, [ebx+D2C_SCREEN_W]
+pv      mov     eax, [ebx+D2C_SCREEN_W]
         shr     eax, 1
         xor     edx, edx
         ret
-  .hud: mov     eax, [ebx+D2C_SCREEN_W]
+  .hud: pv mov     eax, [ebx+D2C_SCREEN_W]
         shr     eax, 1
-        mov     edx, [ebx+D2C_SCREEN_H]
+pv      mov     edx, [ebx+D2C_SCREEN_H]
         ret
 
 ; add_skill_icons: skill tree (UI slot 4) icons of the shown page, from data:
@@ -1152,7 +1152,7 @@ anchor_xy:
 ; formula (+27C50 / +27CA0): left = ScreenW - [+11B9A0] - colOff[col],
 ; bottom = ScreenH + [+11B9A4] - rowOff[row], 48 x 48 pixels.
 add_skill_icons:
-        cmp     dword [ebx+D2C_UITABLE+04h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+04h*4], 0
         je      .ret
         push    esi edi ebp
         cmp     [pClassSkillCount], 0
@@ -1188,7 +1188,7 @@ add_skill_icons:
         test    eax, eax
         jz      .n
         movzx   ecx, byte [eax+SKD_PAGE]        ; page
-        cmp     ecx, [ebx+D2C_SKILLPAGE]
+pv      cmp     ecx, [ebx+D2C_SKILLPAGE]
         jne     .n
         movzx   edx, byte [eax+SKD_ROW]         ; row 1..6
         movzx   edi, byte [eax+SKD_COL]         ; column 1..3
@@ -1199,16 +1199,16 @@ add_skill_icons:
         cmp     edi, 2
         ja      .n
         push    esi
-        mov     eax, [ebx+D2C_SCREEN_W]
-        sub     eax, [ebx+D2C_PANELOFF_X]
+pv      mov     eax, [ebx+D2C_SCREEN_W]
+pv      sub     eax, [ebx+D2C_PANELOFF_X]
         sub     eax, [skill_col_off+edi*4]      ; x0
-        mov     esi, [ebx+D2C_SCREEN_H]
-        add     esi, [ebx+D2C_PANELOFF_Y]
+pv      mov     esi, [ebx+D2C_SCREEN_H]
+pv      add     esi, [ebx+D2C_PANELOFF_Y]
         sub     esi, [skill_row_off+edx*4]      ; y1 (bottom)
         lea     ecx, [esi-48]                   ; y0
         push    edx
         lea     edx, [eax+48]                   ; x1
-        mov     ebp, [ebx+D2C_SKILLPAGE]
+pv      mov     ebp, [ebx+D2C_SKILLPAGE]
         inc     edi
         shl     edi, 16
         or      edi, ebp
@@ -1343,7 +1343,7 @@ endp
 ; mouse_msg(msg, wparam) at m_cx, m_cy
 proc mouse_msg msg, wparam
         mov     eax, [m_base]                   ; scaled window (D2DX): game -> client pixels
-        stdcall xf_update, [eax+D2C_SCREEN_W], [eax+D2C_SCREEN_H]
+pv      stdcall xf_update, [eax+D2C_SCREEN_W], [eax+D2C_SCREEN_H]
         mov     eax, [m_cy]
         shl     eax, 16
         mov     ecx, [m_cx]
@@ -1352,9 +1352,9 @@ proc mouse_msg msg, wparam
         call    xf_lparam
         invoke  CallWindowProcA, [m_mouse_proc], [hwnd_game], [msg], [wparam], eax
         mov     eax, [m_base]                   ; keep our copy equal to the game's
-        mov     ecx, [eax+D2C_MOUSEX]
+pv      mov     ecx, [eax+D2C_MOUSEX]
         mov     [m_cx], ecx
-        mov     ecx, [eax+D2C_MOUSEY]
+pv      mov     ecx, [eax+D2C_MOUSEY]
         mov     [m_cy], ecx
         ret
 endp
@@ -1450,7 +1450,7 @@ ui_free_cursor:
         jbe     @f
         fldz
         fstp    [m_fcy]
-    @@: mov     eax, [ebx+D2C_SCREEN_W]
+    @@: pv mov     eax, [ebx+D2C_SCREEN_W]
         dec     eax
         mov     [m_tmp], eax
         fild    [m_tmp]
@@ -1460,7 +1460,7 @@ ui_free_cursor:
         jae     @f
         fild    [m_tmp]
         fstp    [m_fcx]
-    @@: mov     eax, [ebx+D2C_SCREEN_H]
+    @@: pv mov     eax, [ebx+D2C_SCREEN_H]
         dec     eax
         mov     [m_tmp], eax
         fild    [m_tmp]
@@ -1598,7 +1598,7 @@ snap_label:
         jle     .no
         test    edx, edx
         jle     .no
-        cmp     eax, [ebx+D2C_SCREEN_W]
+pv      cmp     eax, [ebx+D2C_SCREEN_W]
         jge     .no
         mov     [m_snap], edi
         push    eax edx
@@ -1911,14 +1911,14 @@ cursor_in_ui:
   .r:   mov     eax, [esi]
         cmp     eax, -1
         je      .no
-        cmp     dword [ebx+D2C_UITABLE+eax*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         je      .n
         mov     eax, [esi+4]
-        cmp     eax, D2C_BIGBANK_RECT
+pv      cmp     eax, D2C_BIGBANK_RECT
         jne     @f
-        cmp     dword [ebx+D2C_EXPANSION], 0
+pv      cmp     dword [ebx+D2C_EXPANSION], 0
         jne     @f
-        mov     eax, D2C_BANK_RECT
+pv      mov     eax, D2C_BANK_RECT
     @@: add     eax, ebx
         mov     ecx, [m_cx]
         cmp     ecx, [eax+RECT_L]
@@ -1963,7 +1963,7 @@ ui_buttons:
         stdcall click, 1, 0
   .y:   test    esi, BTN_Y
         jz      .b
-        cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         je      @f
         stdcall ev, fmt_ev_click, sz_btn_y, sz_click_ctrl, [m_cx], [m_cy], [m_snap], [m_ci]
         stdcall click, 0, VK_CONTROL             ; vendor: Ctrl+click = sell (LeftClickItem +96CB7)
@@ -2007,7 +2007,7 @@ proc ui_tab uses esi edi, step
   .g:   mov     eax, [esi]
         cmp     eax, -1
         je      .swap
-        cmp     dword [ebx+D2C_UITABLE+eax*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         jne     .have
         add     esi, 16
         jmp     .g
@@ -2074,9 +2074,9 @@ qt_try_start:
         push    esi edi
         cmp     [m_ci], 0
         jne     .no
-        cmp     dword [ebx+D2C_UITABLE+19h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+19h*4], 0
         jne     @f
-        cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
         je      .no
     @@: call    target_under_cursor
         cmp     eax, -1
@@ -2091,7 +2091,7 @@ qt_try_start:
         cmp     eax, TG_INV
         jne     .dest
         mov     edi, TG_STASH                   ; inventory -> stash, else cube
-        cmp     dword [ebx+D2C_UITABLE+19h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+19h*4], 0
         jne     .dest
         mov     edi, TG_CUBE
   .dest:
@@ -2268,18 +2268,21 @@ if DEV                                  ; dev build only
 proc dev_snap uses esi edi, n
         cmp     [snap_mem], 0
         jne     @f
-        invoke  VirtualAlloc, 0, D2C_DATA_SIZE*3, MEM_COMMIT, PAGE_READWRITE
+        pval    eax, D2C_DATA_SIZE
+        imul    eax, eax, 3
+        invoke  VirtualAlloc, 0, eax, MEM_COMMIT, PAGE_READWRITE
         mov     [snap_mem], eax
         test    eax, eax
         jz      .ret
     @@: mov     eax, [n]
         cmp     eax, 3
         jae     .ret
-        imul    edi, eax, D2C_DATA_SIZE
+pv      imul    edi, eax, D2C_DATA_SIZE
         add     edi, [snap_mem]
         mov     esi, [m_base]
-        add     esi, D2C_DATA_RVA
-        mov     ecx, D2C_DATA_SIZE/4
+pv      add     esi, D2C_DATA_RVA
+        pval    ecx, D2C_DATA_SIZE
+        shr     ecx, 2
         rep     movsd
         stdcall ev, fmt_ev_snap, [n], 0, 0, 0, 0, 0
   .ret: ret
@@ -2294,8 +2297,9 @@ dev_diff:
         xor     edi, edi                        ; offset
         mov     [m_tmp2], eax                   ; mode 1 = s0 == s2 != s1
   .l:   mov     eax, [esi+edi]
-        mov     ecx, [esi+edi+D2C_DATA_SIZE]
-        mov     edx, [esi+edi+D2C_DATA_SIZE*2]
+pv      mov     ecx, [esi+edi+D2C_DATA_SIZE]
+pv      lea     edx, [esi+edi+D2C_DATA_SIZE]
+pv      mov     edx, [edx+D2C_DATA_SIZE]
         cmp     [m_tmp2], 0
         je      .m0
         cmp     eax, edx
@@ -2316,7 +2320,7 @@ dev_diff:
         cmp     eax, edx
         je      .n
   .hit: push    eax
-        lea     eax, [edi+D2C_DATA_RVA]
+pv      lea     eax, [edi+D2C_DATA_RVA]
         mov     [m_tmp], eax
         pop     eax
         stdcall ev, fmt_ev_diff, [m_tmp], eax, ecx, edx, 0, 0
@@ -2324,7 +2328,7 @@ dev_diff:
         cmp     ebx, 120
         jae     .ret
   .n:   add     edi, 4
-        cmp     edi, D2C_DATA_SIZE
+pv      cmp     edi, D2C_DATA_SIZE
         jb      .l
   .ret: stdcall ev, fmt_ev_diffend, ebx, 0, 0, 0, 0, 0
         pop     edi esi ebx
@@ -2339,14 +2343,14 @@ log_rects:
   .r:   mov     eax, [esi]
         cmp     eax, -1
         je      .d
-        cmp     dword [ebx+D2C_UITABLE+eax*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         je      .n
         mov     ecx, [esi+4]
-        cmp     ecx, D2C_BIGBANK_RECT
+pv      cmp     ecx, D2C_BIGBANK_RECT
         jne     @f
-        cmp     dword [ebx+D2C_EXPANSION], 0
+pv      cmp     dword [ebx+D2C_EXPANSION], 0
         jne     @f
-        mov     ecx, D2C_BANK_RECT
+pv      mov     ecx, D2C_BANK_RECT
     @@: add     ecx, ebx
         stdcall ev, fmt_ev_rect, eax, [ecx+RECT_L], [ecx+RECT_R], [ecx+RECT_T], [ecx+RECT_B], 0
   .n:   add     esi, 8
@@ -2369,7 +2373,7 @@ dev_units:
         mov     [m_ti_type], 0                  ; 0 = players + corpses
   .t:   mov     eax, [m_ti_type]
         shl     eax, 9
-        lea     ebx, [ebp+D2C_UNIT_TABLE+eax]
+pv      lea     ebx, [ebp+D2C_UNIT_TABLE+eax]
         xor     edi, edi
   .b:   mov     esi, [ebx+edi*4]
   .c:   test    esi, esi
@@ -2381,14 +2385,14 @@ dev_units:
     @@: cmp     dword [esi+UNIT_TYPE], 3        ; no missiles
         je      .n
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITX]
+pv      lea     eax, [ebp+D2C_GETUNITX]
         call    eax
         mov     [m_ag_x], eax
         sub     eax, [m_px]
         imul    eax, eax
         mov     [m_ag_w], eax
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITY]
+pv      lea     eax, [ebp+D2C_GETUNITY]
         call    eax
         mov     [m_ag_y], eax
         sub     eax, [m_py]
@@ -2396,7 +2400,7 @@ dev_units:
         add     eax, [m_ag_w]
         cmp     eax, 40*40
         ja      .n
-        lea     eax, [ebp+D2C_UNITTESTSELECT]
+pv      lea     eax, [ebp+D2C_UNITTESTSELECT]
         gc_uts  eax, esi, 0, 0, 0
         mov     ecx, [esi+UNIT_MODE]
         shl     ecx, 8
@@ -2524,12 +2528,12 @@ tab_current:
 ; (id at D2Client+11971D, valid flag +119721; lookup as in +408C0)
 find_trade_npc:
         mov     ecx, [m_base]
-        cmp     dword [ecx+D2C_TRADE_NPC+4], 0
+pv      cmp     dword [ecx+D2C_TRADE_NPC+4], 0
         je      .no
-        mov     edx, [ecx+D2C_TRADE_NPC]
+pv      mov     edx, [ecx+D2C_TRADE_NPC]
         mov     eax, edx
         and     eax, 7Fh
-        mov     eax, [ecx+D2C_UNIT_TABLE+200h+eax*4]
+pv      mov     eax, [ecx+D2C_UNIT_TABLE+200h+eax*4]
   .l:   test    eax, eax
         jz      .no
         cmp     [eax+UNIT_ID], edx
@@ -2564,7 +2568,7 @@ log_hires_data:
         cmp     [pInvRecord], 0
         je      .ret
         mov     eax, [m_base]
-        stdcall [pInvRecord], [m_player], 0, [eax+D2C_EXPANSION]
+pv      stdcall [pInvRecord], [m_player], 0, [eax+D2C_EXPANSION]
         mov     [hires_recs], eax               ; player record (first entry)
         xor     esi, esi
   .r:   mov     edi, [hires_recs+esi*4]
@@ -2615,10 +2619,10 @@ belt_layout:
         test    eax, eax
         jz      .no
   .have_fn:
-        mov     eax, [ebx+D2C_BELTTYPE]
+pv      mov     eax, [ebx+D2C_BELTTYPE]
         cmp     eax, 6                          ; 7 belt types per resolution
         ja      .no
-        mov     ecx, [ebx+D2C_HIRES]
+pv      mov     ecx, [ebx+D2C_HIRES]
         cmp     eax, [m_belt_type]
         jne     .load
         cmp     ecx, [m_belt_hires]
@@ -2649,8 +2653,8 @@ belt_layout:
         or      dx, word [belt_buf+BELT_BOX_OFF+ecx+RECT_L]
         stdcall ev, fmt_ev_belt, [m_belt_type], [m_belt_hires], [m_belt_n], [m_belt_rows], eax, edx
   .open:
-        mov     eax, [ebx+D2C_BELTPOPUP]
-        or      eax, [ebx+D2C_UITABLE+1Fh*4]
+pv      mov     eax, [ebx+D2C_BELTPOPUP]
+pv      or      eax, [ebx+D2C_UITABLE+1Fh*4]
         neg     eax
         sbb     eax, eax
         neg     eax
@@ -2658,7 +2662,7 @@ belt_layout:
         cmp     eax, [m_belt_open_prev]
         je      @f
         mov     [m_belt_open_prev], eax
-        stdcall ev, fmt_ev_beltpop, eax, [ebx+D2C_BELTPOPUP], [ebx+D2C_UITABLE+1Fh*4], [m_belt_rows], 0, 0
+pv      stdcall ev, fmt_ev_beltpop, eax, [ebx+D2C_BELTPOPUP], [ebx+D2C_UITABLE+1Fh*4], [m_belt_rows], 0, 0
     @@: clc
         ret
   .no:  mov     [m_belt_n], 0
@@ -2675,11 +2679,11 @@ belt_layout:
 ; up / places a potion, X drinks it, Y Shift-clicks).
 add_belt:
         mov     [m_belt_open], 0
-        mov     eax, [ebx+D2C_UITABLE+01h*4]
-        or      eax, [ebx+D2C_UITABLE+19h*4]
-        or      eax, [ebx+D2C_UITABLE+0Ch*4]
-        or      eax, [ebx+D2C_UITABLE+1Ah*4]
-        or      eax, [ebx+D2C_UITABLE+1Fh*4]
+pv      mov     eax, [ebx+D2C_UITABLE+01h*4]
+pv      or      eax, [ebx+D2C_UITABLE+19h*4]
+pv      or      eax, [ebx+D2C_UITABLE+0Ch*4]
+pv      or      eax, [ebx+D2C_UITABLE+1Ah*4]
+pv      or      eax, [ebx+D2C_UITABLE+1Fh*4]
         jz      .ret
         call    belt_layout
         jc      .ret
@@ -2798,12 +2802,12 @@ belt_nav_up:
         jne     .ret
         push    eax
         stdcall cursor_to, [m_cx], [m_cy]       ; hover again
-        cmp     dword [ebx+D2C_BELTPOPUP], 0
+pv      cmp     dword [ebx+D2C_BELTPOPUP], 0
         je      .cmd
         stdcall ev, fmt_ev_beltopen, sz_belt_hover, [m_belt_rows], 0, 0, 0, 0
         jmp     .rebuild
   .cmd: stdcall run_cmd, CMD_SHOWBELT, sz_showbelt
-        cmp     dword [ebx+D2C_UITABLE+1Fh*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+1Fh*4], 0
         je      .fail
         mov     [m_belt_bycmd], 1
         stdcall ev, fmt_ev_beltopen, sz_belt_cmd, [m_belt_rows], 0, 0, 0, 0
@@ -2812,7 +2816,7 @@ belt_nav_up:
         pop     eax
   .ret: ret
   .fail:
-        stdcall ev, fmt_ev_beltfail, [m_belt_rows], [ebx+D2C_BELTTYPE], 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_beltfail, [m_belt_rows], [ebx+D2C_BELTTYPE], 0, 0, 0, 0
         pop     eax
         ret
 
@@ -2832,7 +2836,7 @@ belt_cmd_close_force:
         mov     [m_belt_bycmd], 0
         push    ebx
         mov     ebx, [m_base]
-        cmp     dword [ebx+D2C_UITABLE+1Fh*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+1Fh*4], 0
         je      @f
         stdcall run_cmd, CMD_SHOWBELT, sz_showbelt_off
     @@: pop     ebx
@@ -2845,7 +2849,7 @@ belt_cmd_close_force:
 ; A = a plain left click = one point (the game spends ALL points on Shift+click).
 ; Labels: 07 00 idx 02, idx 40..43 = table order (Strength, Dexterity, Vitality, Energy).
 add_stat_buttons:
-        cmp     dword [ebx+D2C_UITABLE+02h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+02h*4], 0
         je      .ret
         stdcall get_stat, [m_player], STAT_STATPTS
         mov     ecx, eax
@@ -2861,11 +2865,11 @@ add_stat_buttons:
         xor     ebp, ebp
   .s:   imul    edx, ebp, STATBTN_STRIDE
         add     edx, ebx
-        mov     eax, [edx+D2C_STATBTN]          ; x
-        add     eax, [ebx+D2C_PANELOFF_X]
-        mov     ecx, [edx+D2C_STATBTN+4]        ; y
-        add     ecx, [ebx+D2C_PANELOFF_Y]
-        add     ecx, [ebx+D2C_SCREEN_H]
+pv      mov     eax, [edx+D2C_STATBTN]          ; x
+pv      add     eax, [ebx+D2C_PANELOFF_X]
+pv      mov     ecx, [edx+D2C_STATBTN+4]        ; y
+pv      add     ecx, [ebx+D2C_PANELOFF_Y]
+pv      add     ecx, [ebx+D2C_SCREEN_H]
         sub     ecx, STATBTN_YOFF
         inc     eax                             ; the game's test is exclusive on both sides
         inc     ecx

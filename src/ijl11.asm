@@ -54,6 +54,8 @@ include 'inc/d2pad.inc'
 
 ; ===========================================================================
 section '.text' code readable executable
+        pv_area                         ; assembly-time list of patch-value sites
+text_start:                             ; .text bounds for pt_apply (VirtualProtect)
 
 ; --- export thunks (exported by ordinal 1..6, same names as the original) ---
 ijlGetLibVersion:  jmp [slots+0*4]
@@ -205,6 +207,7 @@ logf:
         mov     ebx, eax                ; length of the timestamp prefix
         lea     eax, [esp+12]           ; va_list -> first vararg
         mov     ecx, [esp+8]            ; fmt
+        call    fmt_expand              ; patch text escapes (patchval.inc)
         lea     edx, [line_buf+ebx]
         invoke  wvsprintfA, edx, ecx, eax   ; writes at most 1024 bytes
         add     ebx, eax
@@ -218,6 +221,75 @@ logf:
         call    log_rotate                      ; (logs one line itself, below the cap)
     @@: pop     ebx
   .out: ret
+
+; fmt_expand: ecx = log format -> ecx = the same format, or fmt_xbuf holding it with
+; the patch escapes expanded (patch_tab.inc / patchval.inc): 10h + k = text k of the
+; running patch ('D2Client' / 'Game.exe' ...), 1Fh id n = patch value id as n hex
+; digits. Before a patch is selected the texts read '?'. Keeps eax, edx.
+fmt_expand:
+        push    eax edx esi edi
+        mov     esi, ecx
+  .scan:
+        mov     al, [esi]
+        inc     esi
+        test    al, al
+        jz      .r
+        cmp     al, 10h
+        jb      .scan
+        cmp     al, 1Fh
+        ja      .scan
+        mov     esi, ecx                        ; escapes present: copy + expand
+        mov     edi, fmt_xbuf
+  .c:   lodsb
+        cmp     al, 10h
+        jb      .put
+        cmp     al, 1Fh
+        ja      .put
+        je      .hex
+        movzx   eax, al
+        mov     eax, [pc_texts+(eax-10h)*4]
+        test    eax, eax
+        jnz     .t
+        mov     eax, sz_pc_qmark
+  .t:   mov     dl, [eax]
+        test    dl, dl
+        jz      .c
+        mov     [edi], dl
+        inc     eax
+        inc     edi
+        cmp     edi, fmt_xbuf+FMT_XBUF_SIZE-16
+        jb      .t
+        jmp     .c
+  .hex: movzx   eax, byte [esi]                 ; id
+        movzx   ecx, byte [esi+1]               ; digits
+        add     esi, 2
+        mov     edx, [pc_vals+eax*4]
+        jecxz   .c
+        lea     eax, [ecx*4]                    ; rol 32 - 4n: the n-digit field moves to
+        neg     eax                             ; the top, each rol 4 below then brings
+        add     eax, 32                         ; its next digit to bits 0..3
+        xchg    eax, ecx
+        rol     edx, cl
+        xchg    eax, ecx
+  .hd:  rol     edx, 4
+        mov     eax, edx
+        and     eax, 0Fh
+        cmp     al, 10
+        sbb     al, 69h
+        das                                     ; 0..9 -> '0'..'9', 10..15 -> 'A'..'F'
+        stosb
+        loop    .hd
+        jmp     .c
+  .put: stosb
+        test    al, al
+        jz      .done
+        cmp     edi, fmt_xbuf+FMT_XBUF_SIZE-1
+        jb      .c
+        mov     byte [edi], 0
+  .done:
+        mov     ecx, fmt_xbuf
+  .r:   pop     edi esi edx eax
+        ret
 
 
 ; ===========================================================================
@@ -273,7 +345,7 @@ proc worker uses ebx esi edi, param
         ; --- config: d2pad.ini [Log] -> open / rotate d2pad.log, version line ---
         call    cfg_early
         call    log_open
-        ccall   logf, fmt_loaded, sz_version, [hSelf], log_path
+        ccall   logf, fmt_loaded, [pt_hdr_version], [pc_name], [hSelf], log_path
         mov     eax, sz_orig_ok
         cmp     [hOrig], 0
         jne     @f
@@ -624,10 +696,10 @@ proc d2pad_wndproc hwnd, msg, wparam, lparam
         test    ecx, ecx
         jz      @f
         movzx   edx, ax
-        cmp     edx, [ecx+D2C_MOUSEX]
+pv      cmp     edx, [ecx+D2C_MOUSEX]
         jne     @f
         shr     eax, 16
-        cmp     eax, [ecx+D2C_MOUSEY]
+pv      cmp     eax, [ecx+D2C_MOUSEY]
         je      .chain
     @@: invoke  GetTickCount
         mov     [m_real_mouse_t], eax
@@ -1026,6 +1098,7 @@ summary_log:
         mov     eax, [g_rf_sends]
         mov     [sum_refills0], eax
   .r:   ret
+text_end:
 
 ; ===========================================================================
 section '.data' data readable writeable
@@ -1064,9 +1137,9 @@ sz_script_env db 'D2PAD_SCRIPT',0
 fmt_script_path db 'test script path: %s (D2PAD_SCRIPT or d2pad_test.txt next to the DLL; inactive unless the file exists)',0
 fmt_script_vanished db '*** TEST SCRIPT *** WARNING: the script file disappeared during the run - continuing from the copy in memory',0
 end if
-sz_d2client   db MOD_D2CLIENT,0
-sz_d2common   db MOD_D2COMMON,0
-sz_d2gfx      db MOD_D2GFX,0
+sz_d2client   db DLL_D2CLIENT,0         ; 1.13 module model only (gm_module)
+sz_d2common   db DLL_D2COMMON,0
+sz_d2gfx      db DLL_D2GFX,0
 sz_XInputGetState db 'XInputGetState',0
 sz_XInputGetCapabilities db 'XInputGetCapabilities',0
 sz_winmm      db 'winmm.dll',0
@@ -1079,7 +1152,7 @@ sz_orig_ok      db 'loaded, exports forwarded',0
 sz_orig_missing db 'MISSING - ijl exports return errors',0
 
 fmt_stamp     db '%04u-%02u-%02u %02u:%02u:%02u.%03u  ',0
-fmt_loaded    db '%s loaded (module %08X, log %s)',0
+fmt_loaded    db '%s loaded: game patch %s (module %08X, log %s)',0
 fmt_orig      db 'ijl11o.dll at %08X: %s',0
 fmt_movie_hook_ok   db 'movie: hooked '
                     db_moviefn
@@ -1356,7 +1429,7 @@ fmt_ev_npc_skip db LV,'interact: NPC "%s" (monstats %u, id %u) is not talkable -
 fmt_ev_ms_hdr db LV,'dev: MonStats table: record size %u, row 0 at %08X - rows with the npc (100) or interact (200) flag:',0
 fmt_ev_ms_row db LV,'dev:   monstats %u flags %08X name str %u "%s"',0
 fmt_ev_ms_end db LV,'dev: MonStats table: %u rows',0
-sz_d2lang     db MOD_D2LANG,0
+sz_d2lang     db DLL_D2LANG,0
 fmt_ev_ia_left db LV,'interact: clicked item id %u left the ground %u ms after the click (mode %u)',0
 fmt_ev_ia_pend db LV,'interact: stick pause ended after %u ms: %s (item left the ground: %d ms after the click; -1 = n/a)',0
 fmt_ev_ia_pstart db LV,'interact: stick paused for the walk to %s id %u (mode %u); stick %s at the click; cap %u ms, mode %u',0
@@ -1528,13 +1601,17 @@ dir_names     dd sz_d0, sz_d1, sz_d2, sz_d3, sz_d4
 ui_nav_mask   dd UI_NAV_LO, UI_NAV_HI
 i_cursor_speed dd CURSOR_SPEED
 ; body-slot rects cached by D2Client +408C0 (#10701 component 0..9, in call order)
-inv_comp_rvas  dd D2C_INV_COMPS
-merc_comp_rvas dd D2C_MERC_COMPS
+label inv_comp_rvas dword
+pv            dd D2C_INV_COMPS
+label merc_comp_rvas dword
+pv            dd D2C_MERC_COMPS
 ; UI slot -> panel rect (a held item may be clicked inside these)
-panel_rects   dd 01h, D2C_INV_RECT, 19h, D2C_BIGBANK_RECT, 1Ah, D2C_CUBE_RECT, 0Ch, D2C_STORE_RECT, 24h, D2C_MERC_RECT, -1
+label panel_rects dword
+pv            dd 01h, D2C_INV_RECT, 19h, D2C_BIGBANK_RECT, 1Ah, D2C_CUBE_RECT, 0Ch, D2C_STORE_RECT, 24h, D2C_MERC_RECT, -1
 ; tab groups: dd ui slot, current-tab RVA (0 = tracked by d2pad), db count, first value, 0, 0, dd group id
-tab_groups    dd 04h, D2C_SKILLPAGE, 0103h + (4 shl 16), 1   ; skill tree pages 1..3
-              dd 0Ch, D2C_STORE_TAB, 0004h + (1 shl 16), 2   ; vendor tabs 0..3 (byte)
+label tab_groups dword
+pv            dd 04h, D2C_SKILLPAGE, 0103h + (4 shl 16), 1   ; skill tree pages 1..3
+pv            dd 0Ch, D2C_STORE_TAB, 0004h + (1 shl 16), 2   ; vendor tabs 0..3 (byte)
               dd 14h, 0, 0005h, 3                           ; waypoint acts (tracked by d2pad)
               dd 0Fh, 0, 0005h, 4                           ; quest log acts (tracked by d2pad)
               dd -1
@@ -2287,6 +2364,13 @@ import user32,\
        SetCursor,'SetCursor',       SetWindowLongA,'SetWindowLongA',       ShowCursor,'ShowCursor',\
        wsprintfA,'wsprintfA',\
        wvsprintfA,'wvsprintfA'
+
+; ===========================================================================
+; Patch table: the rows of the supported patches, the recorded patch-value sites,
+; the version string. Last before .reloc, so that its size (which differs between
+; the all-patches and the one-patch builds) moves nothing else (patchval.inc).
+section '.d2pt' data readable
+        pt_section
 
 ; ===========================================================================
 section '.reloc' fixups data readable discardable

@@ -299,7 +299,7 @@ rf_changes:
 ; rf_where: eax = item id -> eax = where it went (string), or 0 if it is gone
 rf_where:
         mov     ecx, [m_base]
-        mov     ecx, [ecx+D2C_CURSORITEM]
+pv      mov     ecx, [ecx+D2C_CURSORITEM]
         test    ecx, ecx
         jz      @f
         cmp     [ecx+UNIT_ID], eax
@@ -533,16 +533,16 @@ rf_skipped:
 rf_gate_check:
         mov     edx, [m_base]
         mov     eax, sz_rg_cursor
-        cmp     dword [edx+D2C_CURSORITEM], 0
+pv      cmp     dword [edx+D2C_CURSORITEM], 0
         jne     .r
         mov     eax, sz_rg_panel
-        mov     ecx, [edx+D2C_UITABLE+0Ch*4]    ; vendor
-        or      ecx, [edx+D2C_UITABLE+19h*4]    ; stash
-        or      ecx, [edx+D2C_UITABLE+17h*4]    ; trade
-        or      ecx, [edx+D2C_UITABLE+1Ah*4]    ; cube
-        or      ecx, [edx+D2C_UITABLE+0Eh*4]    ; anvil
-        or      ecx, [edx+D2C_UITABLE+08h*4]    ; NPC menu
-        or      ecx, [edx+D2C_UITABLE+09h*4]    ; Esc menu
+pv      mov     ecx, [edx+D2C_UITABLE+0Ch*4]    ; vendor
+pv      or      ecx, [edx+D2C_UITABLE+19h*4]    ; stash
+pv      or      ecx, [edx+D2C_UITABLE+17h*4]    ; trade
+pv      or      ecx, [edx+D2C_UITABLE+1Ah*4]    ; cube
+pv      or      ecx, [edx+D2C_UITABLE+0Eh*4]    ; anvil
+pv      or      ecx, [edx+D2C_UITABLE+08h*4]    ; NPC menu
+pv      or      ecx, [edx+D2C_UITABLE+09h*4]    ; Esc menu
         jnz     .r
         mov     eax, sz_rg_dead
         cmp     [m_pmode], MODE_DEATH
@@ -570,24 +570,26 @@ proc rf_send uses ebx esi edi, item, col, txt
         je      @f
         stdcall ev, fmt_rf_class, edi, [txt], [rf_pick_class], 0, 0, 0
     @@:
-if PATCH_ONE_EXE                                ; 1.14d 478680: cl id, edx dword
+        cmp     [pc_one_exe], 0                 ; 1.14d 478680: cl id, edx dword
+        je      .c113_11
         mov     edx, [esi+UNIT_ID]              ; packet 63h [item id]
         mov     cl, PKT_ITEM_TO_BELT
-        lea     eax, [ebx+D2C_SEND_BYTE_DWORD]
+pv      lea     eax, [ebx+D2C_SEND_BYTE_DWORD]
         call    eax
-        lea     eax, [ebx+D2C_PLAYSOUND]        ; sound 0EBh (1.14d 4B9A00: ecx id, edx
+pv      lea     eax, [ebx+D2C_PLAYSOUND]        ; sound 0EBh (1.14d 4B9A00: ecx id, edx
         push    0                               ;  + 3 stack args, all 0)
         push    0
         push    0
         xor     edx, edx
         mov     ecx, SND_ITEM_TO_BELT
         call    eax
-else
+        jmp     .cend_11
+  .c113_11:
         mov     ecx, [esi+UNIT_ID]              ; packet 63h [item id]
         mov     al, PKT_ITEM_TO_BELT
-        lea     edx, [ebx+D2C_SEND_BYTE_DWORD]
+pv      lea     edx, [ebx+D2C_SEND_BYTE_DWORD]
         call    edx
-        lea     eax, [ebx+D2C_PLAYSOUND]        ; sound 0EBh (ebx = id, 4 zero args)
+pv      lea     eax, [ebx+D2C_PLAYSOUND]        ; sound 0EBh (ebx = id, 4 zero args)
         push    ebx
         push    0
         push    0
@@ -596,7 +598,7 @@ else
         mov     ebx, SND_ITEM_TO_BELT
         call    eax
         pop     ebx
-end if
+  .cend_11:
         gc_item D2C_ITEM_MARK, esi, ebx         ; mark pending (state 36h)
         mov     eax, [m_now]
         mov     [rf_last_send], eax

@@ -642,7 +642,7 @@ apply_step:
         mov     edx, [g_d2client]
         test    edx, edx
         jz      .log
-        mov     [edx+D2C_UITABLE+eax*4], ecx
+pv      mov     [edx+D2C_UITABLE+eax*4], ecx
         jmp     .log
   .dv:  cmp     eax, DV_COUNT
         jae     .log

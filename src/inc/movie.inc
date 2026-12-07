@@ -49,7 +49,8 @@ movie_install:
         mov     esi, eax
         mov     [mv_func], esi
         mov     [mv_state], MVS_BADBYTES
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_5
         ; 1.14d 4F5D90: push ebp / mov ebp,esp / mov eax,[imm32] (8 bytes, replaced:
         ; jmp + 3 nops) / test eax,eax. No branch into the first 8 bytes.
         cmp     dword [esi], 0A1EC8B55h
@@ -61,7 +62,8 @@ if PATCH_ONE_EXE
         lea     eax, [esi+8]
         mov     [mv_resume], eax
         invoke  VirtualProtect, esi, 8, PAGE_EXECUTE_READWRITE, mv_oldprot
-else
+        jmp     .cend_5
+  .c113_5:
         cmp     byte [esi], 0A1h                ; mov eax,[imm32]
         jne     .ret
         cmp     word [esi+5], 0C085h            ; test eax,eax
@@ -71,7 +73,7 @@ else
         lea     eax, [esi+5]
         mov     [mv_resume], eax
         invoke  VirtualProtect, esi, 5, PAGE_EXECUTE_READWRITE, mv_oldprot
-end if
+  .cend_5:
         mov     [mv_state], MVS_VPFAIL
         test    eax, eax
         jz      .ret
@@ -80,15 +82,17 @@ end if
         sub     eax, 5
         mov     [esi+1], eax                    ; nobody runs this yet (no window,
         mov     byte [esi], 0E9h                ;  no movie before the worker starts)
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_6
         mov     byte [esi+5], 90h
         mov     word [esi+6], 9090h
         invoke  VirtualProtect, esi, 8, [mv_oldprot], mv_oldprot
         invoke  FlushInstructionCache, -1, esi, 8
-else
+        jmp     .cend_6
+  .c113_6:
         invoke  VirtualProtect, esi, 5, [mv_oldprot], mv_oldprot
         invoke  FlushInstructionCache, -1, esi, 5
-end if
+  .cend_6:
         mov     [mv_state], MVS_OK
   .ret: pop     esi ebx
         ret
@@ -145,10 +149,11 @@ movie_over:
         mov     [mn_prev], eax
         ret
 movie_tramp:                                    ; the original first instruction(s), then +5
-if PATCH_ONE_EXE                                ; (1.14d: the 3 replaced ones, then +8)
+        cmp     [pc_one_exe], 0                 ; (1.14d: the 3 replaced ones, then +8)
+        je      .cend_7
         push    ebp
         mov     ebp, esp
-end if
+  .cend_7:
         mov     eax, [mv_gaddr]
         mov     eax, [eax]
         jmp     [mv_resume]

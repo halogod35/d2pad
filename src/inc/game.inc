@@ -77,39 +77,41 @@ proc game_tick uses ebx esi edi
         cmp     ebx, [bad_base]
         je      .noplayer
         stdcall pe_ident, ebx
-        cmp     eax, D2CLIENT_TIMESTAMP
+pv      cmp     eax, D2CLIENT_TIMESTAMP
         jne     .badver
-        cmp     edx, D2CLIENT_IMAGESIZE
+pv      cmp     edx, D2CLIENT_IMAGESIZE
         jne     .badver
         gm_module sz_d2common                   ; imported by D2Client: loaded with it
         stdcall pe_ident, eax
-        cmp     eax, D2COMMON_TIMESTAMP
+pv      cmp     eax, D2COMMON_TIMESTAMP
         jne     .badver
-        cmp     edx, D2COMMON_IMAGESIZE
+pv      cmp     edx, D2COMMON_IMAGESIZE
         jne     .badver
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_1
         ; 1.14d: ClickMap 462D00 '55 8B EC 83 EC 24 56 8B F1 B9 09 00 00 00' (GetUIVar(9)
         ; = Esc menu) and +23h 'cmp dword [busy],0'; GetPlayerUnit 'mov eax,[PlayerUnit]'
-        cmp     dword [ebx+D2C_CLICKMAP], 83EC8B55h
+pv      cmp     dword [ebx+D2C_CLICKMAP], 83EC8B55h
         jne     .badver
-        cmp     dword [ebx+D2C_CLICKMAP+9], 9B9h
+pv      cmp     dword [ebx+D2C_CLICKMAP+9], 9B9h
         jne     .badver
-        cmp     word [ebx+D2C_CLICKMAP+23h], 3D83h
+pv      cmp     word [ebx+D2C_CLICKMAP+23h], 3D83h
         jne     .badver
-        lea     eax, [ebx+D2C_CLICKMAP_BUSY]
-        cmp     [ebx+D2C_CLICKMAP+25h], eax
+pv      lea     eax, [ebx+D2C_CLICKMAP_BUSY]
+pv      cmp     [ebx+D2C_CLICKMAP+25h], eax
         jne     .badver
-else
-        lea     eax, [ebx+D2C_UI_ESCMENU]
-        cmp     byte [ebx+D2C_CLICKMAP], 0A1h
+        jmp     .cend_1
+  .c113_1:
+pv      lea     eax, [ebx+D2C_UI_ESCMENU]
+pv      cmp     byte [ebx+D2C_CLICKMAP], 0A1h
         jne     .badver
-        cmp     [ebx+D2C_CLICKMAP+1], eax
+pv      cmp     [ebx+D2C_CLICKMAP+1], eax
         jne     .badver
-end if
-        lea     eax, [ebx+D2C_PLAYERUNIT]
-        cmp     byte [ebx+D2C_GETPLAYERUNIT], 0A1h
+  .cend_1:
+pv      lea     eax, [ebx+D2C_PLAYERUNIT]
+pv      cmp     byte [ebx+D2C_GETPLAYERUNIT], 0A1h
         jne     .badver
-        cmp     [ebx+D2C_GETPLAYERUNIT+1], eax
+pv      cmp     [ebx+D2C_GETPLAYERUNIT+1], eax
         jne     .badver
         mov     [verified_base], ebx
         jmp     .verified
@@ -121,7 +123,7 @@ end if
   .verified:
         mov     [m_base], ebx
         call    install_hooks
-        mov     esi, [ebx+D2C_PLAYERUNIT]
+pv      mov     esi, [ebx+D2C_PLAYERUNIT]
         mov     [g_player], esi
         test    esi, esi
         jz      .noplayer2
@@ -330,7 +332,7 @@ ui_open_mask:
         xor     eax, eax
         xor     edx, edx
         xor     ecx, ecx
-  .s:   cmp     dword [ebx+D2C_UITABLE+ecx*4], 0
+  .s:   pv cmp     dword [ebx+D2C_UITABLE+ecx*4], 0
         je      .n
         cmp     ecx, 32
         jae     .hi
@@ -370,7 +372,7 @@ reset_transient:
         mov     eax, [m_base]
         test    eax, eax
         jz      @f
-        mov     dword [eax+D2C_SEL_FLAG_B], 0   ; the walk's hover lock (a mouse L-up clears it too)
+pv      mov     dword [eax+D2C_SEL_FLAG_B], 0   ; the walk's hover lock (a mouse L-up clears it too)
     @@: pop     edi
         ret
 
@@ -434,7 +436,7 @@ failsafe_fire:
         push    ebx
         mov     ebx, [m_base]
         call    ui_open_mask
-        stdcall ev, fmt_ev_failsafe, [m_ui_active], [m_ui_nav_slot], eax, edx, [ebx+D2C_CMD_GATE], [ebx+D2C_TRADE_STATE]
+pv      stdcall ev, fmt_ev_failsafe, [m_ui_active], [m_ui_nav_slot], eax, edx, [ebx+D2C_CMD_GATE], [ebx+D2C_TRADE_STATE]
         call    key_hold_release                ; an Enter/Esc/arrow d2pad still holds
         cmp     [m_lb_holding], 0               ; show-items key (Alt) held by LB: up
         je      @f
@@ -473,13 +475,13 @@ go_tick:
         and     edx, [ui_nav_mask+4]
         mov     [m_go_lo], eax
         mov     [m_go_hi], edx
-        mov     ecx, [ebx+D2C_UITABLE+UI_CHAT*4]
+pv      mov     ecx, [ebx+D2C_UITABLE+UI_CHAT*4]
         mov     [m_go_chat], ecx
         or      eax, edx
         or      eax, ecx
         jnz     .open
         mov     [m_go_active], 0
-        stdcall ev, fmt_ev_go_done, [m_go_step], [ebx+D2C_CMD_GATE], 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_go_done, [m_go_step], [ebx+D2C_CMD_GATE], 0, 0, 0, 0
         jmp     .out
   .open:
         mov     eax, [m_now]
@@ -491,7 +493,7 @@ go_tick:
         cmp     [m_go_step], GO_MAX_STEPS
         jb      .step
         mov     [m_go_active], 0
-        stdcall ev, fmt_ev_go_fail, [m_go_step], [m_go_lo], [m_go_hi], [m_go_chat], [ebx+D2C_CMD_GATE], [ebx+D2C_TRADE_STATE]
+pv      stdcall ev, fmt_ev_go_fail, [m_go_step], [m_go_lo], [m_go_hi], [m_go_chat], [ebx+D2C_CMD_GATE], [ebx+D2C_TRADE_STATE]
         jmp     .out
   .step:
         inc     [m_go_step]
@@ -505,7 +507,7 @@ go_tick:
         call    go_close_click
         test    eax, eax
         jnz     .out
-  .esc: stdcall ev, fmt_ev_go_esc, [m_go_step], [m_go_lo], [m_go_hi], [ebx+D2C_CMD_GATE], [ebx+D2C_TRADE_STATE], 0
+  .esc: pv stdcall ev, fmt_ev_go_esc, [m_go_step], [m_go_lo], [m_go_hi], [ebx+D2C_CMD_GATE], [ebx+D2C_TRADE_STATE], 0
         call    real_esc
   .out: pop     ebx
   .ret0:
@@ -520,7 +522,7 @@ go_close_click:
   .e:   movzx   eax, byte [esi]
         cmp     eax, 0FFh
         je      .none
-        cmp     dword [ebx+D2C_UITABLE+eax*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         je      .n
         movzx   eax, byte [esi+1]
         call    anchor_xy                       ; eax/edx = panel origin
@@ -581,7 +583,7 @@ gate_watch:
         pop     ebx
         ret
   .body:
-        mov     eax, [ebx+D2C_CMD_GATE]
+pv      mov     eax, [ebx+D2C_CMD_GATE]
         cmp     eax, [m_gate_prev]
         je      .chat
         mov     ecx, [m_gate_prev]
@@ -592,9 +594,9 @@ gate_watch:
         cmp     eax, 2
         ja      @f
         mov     edx, [gate_names+eax*4]
-    @@: stdcall ev, fmt_ev_gate, ecx, eax, edx, [ebx+D2C_UITABLE+0Ch*4], [ebx+D2C_UITABLE+UI_CHAT*4], 0
+    @@: pv stdcall ev, fmt_ev_gate, ecx, eax, edx, [ebx+D2C_UITABLE+0Ch*4], [ebx+D2C_UITABLE+UI_CHAT*4], 0
   .chat:
-        mov     eax, [ebx+D2C_UITABLE+UI_CHAT*4]
+pv      mov     eax, [ebx+D2C_UITABLE+UI_CHAT*4]
         cmp     eax, [m_chat_prev]
         je      .ret
         mov     [m_chat_prev], eax
@@ -618,7 +620,7 @@ gate_watch:
 ; close it (WM_CHAR Esc) whatever they are bound to; their release does nothing.
 chat_buttons:
         mov     eax, [m_base]
-        cmp     dword [eax+D2C_UITABLE+UI_CHAT*4], 0
+pv      cmp     dword [eax+D2C_UITABLE+UI_CHAT*4], 0
         je      .r
         mov     eax, esi
         and     eax, BTN_B or BTN_START
@@ -699,11 +701,11 @@ read_player_info:
         mov     ebx, [m_base]
         xor     edx, edx
         xor     ecx, ecx
-    @@: mov     eax, [ebx+D2C_HOTKEY_SKILL+ecx*4]
+    @@: pv mov     eax, [ebx+D2C_HOTKEY_SKILL+ecx*4]
         mov     [g_hk_skill+ecx*4], eax
         add     edx, eax
         rol     edx, 3
-        mov     eax, [ebx+D2C_HOTKEY_LEFT+ecx*4]
+pv      mov     eax, [ebx+D2C_HOTKEY_LEFT+ecx*4]
         mov     [g_hk_left+ecx*4], eax
         add     edx, eax
         rol     edx, 1
@@ -734,9 +736,9 @@ read_player_info:
   .done:
         mov     eax, [m_town]
         mov     [g_town], eax
-        mov     eax, [ebx+D2C_STANDSTILL]
+pv      mov     eax, [ebx+D2C_STANDSTILL]
         mov     [g_standstill], eax
-        mov     eax, [ebx+D2C_UITABLE+0Dh*4]
+pv      mov     eax, [ebx+D2C_UITABLE+0Dh*4]
         mov     [g_altdown], eax
         mov     eax, [esi+UNIT_MODE]
         mov     [m_pmode], eax
@@ -780,20 +782,20 @@ install_hooks:
         cmp     ebx, [hooked_base]
         je      .ret
         mov     [hooked_base], ebx
-        lea     esi, [ebx+D2C_IAT_GETKEYSTATE]
+pv      lea     esi, [ebx+D2C_IAT_GETKEYSTATE]
         mov     eax, [esi]
         cmp     eax, hook_GetKeyState
         je      @f
         mov     [orig_GetKeyState], eax
         stdcall patch_dword, esi, hook_GetKeyState
-    @@: lea     esi, [ebx+D2C_IAT_GETASYNCKEYSTATE]
+    @@: pv lea     esi, [ebx+D2C_IAT_GETASYNCKEYSTATE]
         mov     eax, [esi]
         cmp     eax, hook_GetAsyncKeyState
         je      @f
         mov     [orig_GetAsyncKeyState], eax
         stdcall patch_dword, esi, hook_GetAsyncKeyState
-    @@: lea     eax, [ebx+D2C_IAT_GETKEYSTATE]
-        lea     ecx, [ebx+D2C_IAT_GETASYNCKEYSTATE]
+    @@: pv lea     eax, [ebx+D2C_IAT_GETKEYSTATE]
+pv      lea     ecx, [ebx+D2C_IAT_GETASYNCKEYSTATE]
         stdcall ev, fmt_ev_hooks, eax, [orig_GetKeyState], hook_GetKeyState, ecx, [orig_GetAsyncKeyState], hook_GetAsyncKeyState
         call    cursor_install                  ; game-cursor draw patch (cursor.inc)
   .ret: ret
@@ -1004,8 +1006,8 @@ end if
 ; key_for_cmd(cmd) -> eax = first vk bound to that hotkey command, or 0
 proc key_for_cmd cmd
         mov     edx, [m_base]
-        lea     ecx, [edx+D2C_KEYTABLE]
-        add     edx, D2C_KEYTABLE_END
+pv      lea     ecx, [edx+D2C_KEYTABLE]
+pv      add     edx, D2C_KEYTABLE_END
   .loop:
         mov     eax, [cmd]
         cmp     [ecx], eax
@@ -1034,10 +1036,10 @@ proc run_cmd uses ebx esi edi, cmd, name
         cmp     eax, CMD_COUNT
         jae     .bad
         lea     esi, [eax*3]
-        lea     esi, [ebx+D2C_CMDTABLE+esi*4]   ; {down, up, flag}
-        cmp     dword [ebx+D2C_UITABLE+UI_CHAT*4], 0 ; chat box open - the game
+pv      lea     esi, [ebx+D2C_CMDTABLE+esi*4]   ; {down, up, flag}
+pv      cmp     dword [ebx+D2C_UITABLE+UI_CHAT*4], 0 ; chat box open - the game
         jne     .chat                           ; has its hotkeys off (gate 0) too
-        cmp     dword [ebx+D2C_CMD_GATE], 2
+pv      cmp     dword [ebx+D2C_CMD_GATE], 2
         jne     @f
         cmp     dword [esi+CMDT_FLAG], 0
         je      .gated
@@ -1048,7 +1050,7 @@ proc run_cmd uses ebx esi edi, cmd, name
         sub     eax, ebx
         cmp     eax, D2C_TEXT_LO
         jb      .bad
-        cmp     eax, D2C_TEXT_HI
+pv      cmp     eax, D2C_TEXT_HI
         jae     .bad
         stdcall ev, fmt_ev_cmd, [name], [cmd], edi, 0, 0, 0
         call    edi
@@ -1088,7 +1090,7 @@ handle_buttons:
         and     edi, eax
         call    lb_hold_tick                    ; swap_or_show_items: tap / hold timer
         mov     eax, [m_base]
-        mov     eax, [eax+D2C_UI_ESCMENU]
+pv      mov     eax, [eax+D2C_UI_ESCMENU]
         mov     [m_hb_esc], eax
         test    eax, eax
         jz      @f
@@ -1358,9 +1360,9 @@ npc_speech_b:
         xor     eax, eax
         cmp     [m_npc_talk], 0
         je      .r
-        cmp     dword [edx+D2C_UITABLE+08h*4], 0
+pv      cmp     dword [edx+D2C_UITABLE+08h*4], 0
         jne     .r
-        mov     ecx, [edx+D2C_NPCDLG_DEPTH]
+pv      mov     ecx, [edx+D2C_NPCDLG_DEPTH]
         test    ecx, ecx
         jle     .r
         mov     [m_npc_talk], 0
@@ -1383,7 +1385,7 @@ proc cast_start uses ebx esi edi, slot, btn, label
         mov     [m_cast_label], eax
         call    cast_gate                       ; UI / dead / item on the cursor
         jc      .ret
-        mov     edi, [ebx+D2C_HOTKEY_SKILL+esi*4]
+pv      mov     edi, [ebx+D2C_HOTKEY_SKILL+esi*4]
         cmp     edi, -1
         je      .unassigned
         call    cast_preempt                    ; newest button wins
@@ -1392,7 +1394,7 @@ proc cast_start uses ebx esi edi, slot, btn, label
         jb      @f
         lea     eax, [esi+CMD_SKILL9-8]
     @@: mov     [m_cast_cmd], eax
-        mov     ecx, [ebx+D2C_HOTKEY_LEFT+esi*4]
+pv      mov     ecx, [ebx+D2C_HOTKEY_LEFT+esi*4]
         neg     ecx
         sbb     ecx, ecx
         neg     ecx
@@ -1453,7 +1455,7 @@ cast_gate:
         je      .blocked
         cmp     [m_pmode], 0
         je      .blocked
-        cmp     dword [ebx+D2C_CURSORITEM], 0   ; a click on the map would drop it
+pv      cmp     dword [ebx+D2C_CURSORITEM], 0   ; a click on the map would drop it
         jne     .cursoritem
         clc
         ret
@@ -1462,7 +1464,7 @@ cast_gate:
         stc
         ret
   .cursoritem:
-        stdcall ev, fmt_ev_ci_world, sz_cast, [ebx+D2C_CURSORITEM], 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_ci_world, sz_cast, [ebx+D2C_CURSORITEM], 0, 0, 0, 0
         stc
         ret
 
@@ -1978,7 +1980,7 @@ cast_click:
         mov     ebx, eax
         mov     [m_cast_type], eax
         mov     eax, [m_base]
-        add     eax, D2C_CLICKFLAGS             ; the flags the game itself would pass (run / stand-still)
+pv      add     eax, D2C_CLICKFLAGS             ; the flags the game itself would pass (run / stand-still)
         call    eax
         ; always RUN when a cast click moves the player (a melee skill on a unit
         ; out of reach - e.g. a fleeing Blood Raven): +427C0 above only sets the run bit 8
@@ -2114,12 +2116,12 @@ compute_target:
         mov     [m_t_kind], 1
         mov     ecx, eax
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITX
+pv      add     eax, D2C_GETUNITX
         call    eax
         mov     [m_t_x], eax
         mov     ecx, [m_t_unit]
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITY
+pv      add     eax, D2C_GETUNITY
         call    eax
         mov     [m_t_y], eax
         ret
@@ -2157,7 +2159,7 @@ scan_targets:
         push    ebx esi edi ebp
         call    face_vector
         mov     ebp, [m_base]
-        lea     ebx, [ebp+D2C_UNIT_TABLE+200h]  ; type 1 = monsters
+pv      lea     ebx, [ebp+D2C_UNIT_TABLE+200h]  ; type 1 = monsters
         mov     [m_best], 0
         mov     eax, [cfg_trange2]              ; [Targeting] auto_target_range
         inc     eax
@@ -2236,18 +2238,18 @@ check_unit:
         cmp     eax, 2                          ; 2 = ally (BH IsValidMonster)
         je      .no
         mov     [m_cu_why], sz_why_select
-        lea     eax, [ebp+D2C_UNITTESTSELECT]
+pv      lea     eax, [ebp+D2C_UNITTESTSELECT]
         gc_uts  eax, esi, 0, 0, 0
         test    eax, eax
         jz      .no
         ; distance
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITX]
+pv      lea     eax, [ebp+D2C_GETUNITX]
         call    eax
         sub     eax, [m_px]
         mov     ebx, eax                        ; dx
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITY]
+pv      lea     eax, [ebp+D2C_GETUNITY]
         call    eax
         sub     eax, [m_py]
         mov     edi, eax                        ; dy
@@ -2458,13 +2460,13 @@ handle_move:
         mov     [m_moving], 0                   ; talk; a stick click (or a stop click) would
         ret                                     ; cancel it. State-driven end: ia_pause_tick
     @@: mov     eax, [m_base]                   ; item on the cursor -> a map click
-        cmp     dword [eax+D2C_CURSORITEM], 0   ; would drop it: no stick walking
+pv      cmp     dword [eax+D2C_CURSORITEM], 0   ; would drop it: no stick walking
         je      .noci
         mov     [m_moving], 0
         cmp     [m_ci_warned], 0
         jne     .ret
         mov     [m_ci_warned], 1
-        stdcall ev, fmt_ev_ci_world, sz_walk, [eax+D2C_CURSORITEM], 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_ci_world, sz_walk, [eax+D2C_CURSORITEM], 0, 0, 0, 0
         ret
   .noci:
         mov     [m_ci_warned], 0
@@ -2738,7 +2740,7 @@ end if
 ; three globals GetSelectedUnit (+51A80) reads; the old values are restored.
 proc click_world uses ebx esi edi, type, wx, wy, flags, unit
         mov     ebx, [m_base]
-        cmp     dword [ebx+D2C_CLICKMAP_BUSY], 0    ; already clicked this frame
+pv      cmp     dword [ebx+D2C_CLICKMAP_BUSY], 0    ; already clicked this frame
         jne     .busy
         cmp     [pMapToAbsScreen], 0
         jne     @f
@@ -2752,40 +2754,40 @@ proc click_world uses ebx esi edi, type, wx, wy, flags, unit
     @@: lea     ecx, [wy]
         lea     edx, [wx]
         stdcall [pMapToAbsScreen], edx, ecx
-        lea     eax, [ebx+D2C_GETMOUSEXOFF]
+pv      lea     eax, [ebx+D2C_GETMOUSEXOFF]
         call    eax
         sub     [wx], eax
-        lea     eax, [ebx+D2C_GETMOUSEYOFF]
+pv      lea     eax, [ebx+D2C_GETMOUSEYOFF]
         call    eax
         sub     [wy], eax
 
-        mov     esi, [ebx+D2C_MOUSEX]
-        mov     edi, [ebx+D2C_MOUSEY]
+pv      mov     esi, [ebx+D2C_MOUSEX]
+pv      mov     edi, [ebx+D2C_MOUSEY]
         xor     eax, eax
-        mov     [ebx+D2C_MOUSEX], eax
-        mov     [ebx+D2C_MOUSEY], eax
+pv      mov     [ebx+D2C_MOUSEX], eax
+pv      mov     [ebx+D2C_MOUSEY], eax
         mov     ecx, [unit]
         test    ecx, ecx
         jnz     .unit
-        mov     [ebx+D2C_SEL_FLAG_A], eax       ; no hovered unit: plain ground click
-        mov     [ebx+D2C_SEL_FLAG_B], eax
-        lea     eax, [ebx+D2C_CLICKMAP]
+pv      mov     [ebx+D2C_SEL_FLAG_A], eax       ; no hovered unit: plain ground click
+pv      mov     [ebx+D2C_SEL_FLAG_B], eax
+pv      lea     eax, [ebx+D2C_CLICKMAP]
         gc_clickmap eax, [type], [wx], [wy], [flags]
         jmp     .after
   .unit:
-        push    dword [ebx+D2C_SEL_FLAG_A] dword [ebx+D2C_SEL_FLAG_B] dword [ebx+D2C_HOVER_ID] dword [ebx+D2C_HOVER_TYPE]
-        mov     dword [ebx+D2C_SEL_FLAG_A], 1
-        mov     dword [ebx+D2C_SEL_FLAG_B], 0
+pv      push    dword [ebx+D2C_SEL_FLAG_A] dword [ebx+D2C_SEL_FLAG_B] dword [ebx+D2C_HOVER_ID] dword [ebx+D2C_HOVER_TYPE]
+pv      mov     dword [ebx+D2C_SEL_FLAG_A], 1
+pv      mov     dword [ebx+D2C_SEL_FLAG_B], 0
         mov     eax, [ecx+UNIT_ID]
-        mov     [ebx+D2C_HOVER_ID], eax
+pv      mov     [ebx+D2C_HOVER_ID], eax
         mov     eax, [ecx+UNIT_TYPE]
-        mov     [ebx+D2C_HOVER_TYPE], eax
-        lea     eax, [ebx+D2C_CLICKMAP]
+pv      mov     [ebx+D2C_HOVER_TYPE], eax
+pv      lea     eax, [ebx+D2C_CLICKMAP]
         gc_clickmap eax, [type], [wx], [wy], [flags]
-        pop     dword [ebx+D2C_HOVER_TYPE] dword [ebx+D2C_HOVER_ID] dword [ebx+D2C_SEL_FLAG_B] dword [ebx+D2C_SEL_FLAG_A]
+pv      pop     dword [ebx+D2C_HOVER_TYPE] dword [ebx+D2C_HOVER_ID] dword [ebx+D2C_SEL_FLAG_B] dword [ebx+D2C_SEL_FLAG_A]
   .after:
-        mov     [ebx+D2C_MOUSEX], esi
-        mov     [ebx+D2C_MOUSEY], edi
+pv      mov     [ebx+D2C_MOUSEX], esi
+pv      mov     [ebx+D2C_MOUSEY], edi
         mov     eax, [wx]
         mov     [g_sx], eax
         mov     eax, [wy]

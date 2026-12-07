@@ -40,7 +40,7 @@ cursor_install:
         jne     .on
         stdcall ev, fmt_ev_cur_off, 0, 0, 0, 0, 0, 0
         jmp     .ret
-  .on:  lea     esi, [ebx+D2C_DRAWCURSOR]
+  .on:  pv lea     esi, [ebx+D2C_DRAWCURSOR]
         cmp     byte [esi], 0E9h                ; already ours (same base re-hooked)?
         jne     .orig
         mov     eax, [esi+1]
@@ -49,7 +49,8 @@ cursor_install:
         jne     .bad
         jmp     .done
   .orig:
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_2
         ; 1.14d 4684C0: push ebp / mov ebp,esp / sub esp,4Ch (6 bytes, replaced) then
         ; cmp dword [CURSOR_ON],0 (checked, not replaced). No branch into the first 6.
         cmp     dword [esi], 83EC8B55h
@@ -58,7 +59,7 @@ if PATCH_ONE_EXE
         jne     .bad
         cmp     word [esi+6], 3D83h
         jne     .bad
-        lea     eax, [ebx+D2C_CURSOR_ON]
+pv      lea     eax, [ebx+D2C_CURSOR_ON]
         cmp     [esi+8], eax
         jne     .bad
         invoke  VirtualProtect, esi, 8, PAGE_EXECUTE_READWRITE, cur_oldprot
@@ -68,10 +69,11 @@ if PATCH_ONE_EXE
         sub     eax, esi
         sub     eax, 5
         mov     word [esi+4], 9000h             ; rel32 byte 3 placeholder + 1 nop
-else
+        jmp     .cend_2
+  .c113_2:
         cmp     byte [esi], 0A1h                ; mov eax,[base+11C4F0]
         jne     .bad
-        lea     eax, [ebx+D2C_CURSOR_ON]
+pv      lea     eax, [ebx+D2C_CURSOR_ON]
         cmp     [esi+1], eax
         jne     .bad
         cmp     word [esi+5], 0EC83h            ; sub esp,imm8
@@ -85,7 +87,7 @@ else
         sub     eax, esi
         sub     eax, 5
         mov     dword [esi+4], 90909000h        ; rel32 byte 3 placeholder + 3 nops
-end if
+  .cend_2:
         mov     byte [esi+1], al                ; (no other thread runs this code:
         shr     eax, 8                          ;  we are on the main thread, which is
         mov     byte [esi+2], al                ;  the only thread that draws)
@@ -97,13 +99,15 @@ end if
         invoke  VirtualProtect, esi, 8, [cur_oldprot], cur_oldprot
         invoke  FlushInstructionCache, -1, esi, 8
   .done:
-        lea     eax, [ebx+D2C_CURSOR_ON]
+pv      lea     eax, [ebx+D2C_CURSOR_ON]
         mov     [cur_flagptr], eax
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_3
         lea     eax, [esi+6]
-else
+        jmp     .cend_3
+  .c113_3:
         lea     eax, [esi+8]
-end if
+  .cend_3:
         mov     [cur_resume], eax
         mov     [cur_patched], 1
         stdcall ev, fmt_ev_cur_patch, esi, cursor_draw_hook, [cur_resume], 0, 0, 0
@@ -123,17 +127,17 @@ end if
 cursor_draw_hook:
         cmp     [m_cur_hide], 0
         jne     .skip
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_4
         push    ebp                             ; replayed: the 1.14d prologue
         mov     ebp, esp
         sub     esp, D2C_DRAWCURSOR_FRAME
         jmp     [cur_resume]                    ; -> +6 (cmp dword [CURSOR_ON],0 ...)
-else
+  .c113_4:
         mov     eax, [cur_flagptr]              ; replayed: mov eax,[base+11C4F0]
         mov     eax, [eax]
         sub     esp, D2C_DRAWCURSOR_FRAME       ; replayed: sub esp,4Ch
         jmp     [cur_resume]                    ; -> +16A98 (test eax,eax ...)
-end if
   .skip:
         inc     [g_cur_skips]
         ret
@@ -154,7 +158,7 @@ cursor_vis_update:
   .world:
         mov     eax, CR_ITEM
         mov     ecx, [m_base]
-        cmp     dword [ecx+D2C_CURSORITEM], 0
+pv      cmp     dword [ecx+D2C_CURSORITEM], 0
         jne     .set
         mov     eax, CR_NOPAD
         mov     edx, [m_pad_t]
@@ -205,7 +209,7 @@ cur_npc_menu_only:
         xor     ecx, ecx
   .l:   cmp     ecx, UI_NPCMENU
         je      .n
-        cmp     dword [ebx+D2C_UITABLE+ecx*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+ecx*4], 0
         je      .n
         mov     edx, UI_NAV_LO
         cmp     ecx, 32
@@ -239,13 +243,13 @@ merc_panel:
         push    ebx esi
         mov     ebx, [m_base]
         xor     esi, esi                        ; esi = hireling unit id, 0 = none
-        cmp     dword [ebx+D2C_EXPANSION], 0
+pv      cmp     dword [ebx+D2C_EXPANSION], 0
         je      .log
         mov     ecx, [m_player]
         test    ecx, ecx
         jz      .log
         mov     ecx, [ecx+UNIT_ID]
-        mov     eax, [ebx+D2C_PETLIST]
+pv      mov     eax, [ebx+D2C_PETLIST]
   .walk:
         test    eax, eax
         jz      .log
@@ -265,7 +269,7 @@ merc_panel:
         jmp     .walk
   .log: test    esi, esi
         jnz     .have
-        stdcall ev, fmt_ev_merc_none, [ebx+D2C_EXPANSION], 0, 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_merc_none, [ebx+D2C_EXPANSION], 0, 0, 0, 0, 0
         jmp     .run
   .have:
         dec     esi

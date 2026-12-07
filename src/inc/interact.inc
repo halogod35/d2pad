@@ -111,7 +111,7 @@ interact_update:
         je      .off
         cmp     [m_pmode], 0
         je      .off
-        cmp     dword [ebp+D2C_CURSORITEM], 0
+pv      cmp     dword [ebp+D2C_CURSORITEM], 0
         jne     .off
 
         ; --- selection direction: facing, or the right stick while LB is held ---
@@ -148,7 +148,7 @@ interact_update:
         jne     .dlog
         mov     [m_cu_nocone], 1
         mov     [m_bestd2], 7FFFFFFFh
-        lea     ebx, [ebp+D2C_UNIT_TABLE+200h]
+pv      lea     ebx, [ebp+D2C_UNIT_TABLE+200h]
         xor     edi, edi
   .db:  mov     esi, [ebx+edi*4]
         mov     [m_scan_n], 0
@@ -262,11 +262,11 @@ interact_update:
         mov     eax, [esi+UNIT_ID]
         mov     [m_it_id], eax
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITX]
+pv      lea     eax, [ebp+D2C_GETUNITX]
         call    eax
         mov     [m_it_x], eax
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITY]
+pv      lea     eax, [ebp+D2C_GETUNITY]
         call    eax
         mov     [m_it_y], eax
         jmp     .tlog
@@ -326,7 +326,7 @@ interact_update:
   .scan:   ; candidates of type m_it_ctype -> m_it_best / m_it_bests, prev, lock
         mov     eax, [m_it_ctype]
         shl     eax, 9
-        lea     ebx, [ebp+D2C_UNIT_TABLE+eax]
+pv      lea     ebx, [ebp+D2C_UNIT_TABLE+eax]
         xor     edi, edi
   .sb:  mov     esi, [ebx+edi*4]
         mov     [m_scan_n], 0
@@ -421,17 +421,17 @@ it_check:
         jz      .no
         call    npc_skip_log
         jmp     .no
-  .sel: lea     eax, [ebp+D2C_UNITTESTSELECT]
+  .sel: pv lea     eax, [ebp+D2C_UNITTESTSELECT]
         gc_uts  eax, esi, 0, 0, 0
         test    eax, eax
         jz      .no
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITX]
+pv      lea     eax, [ebp+D2C_GETUNITX]
         call    eax
         sub     eax, [m_px]
         mov     ebx, eax
         mov     ecx, esi
-        lea     eax, [ebp+D2C_GETUNITY]
+pv      lea     eax, [ebp+D2C_GETUNITY]
         call    eax
         sub     eax, [m_py]
         mov     edi, eax
@@ -583,14 +583,14 @@ npc_skip_log:
         jns     .k
         mov     ecx, esi
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITX
+pv      add     eax, D2C_GETUNITX
         call    eax
         sub     eax, [m_px]
         imul    eax, eax
         mov     ebx, eax
         mov     ecx, esi
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITY
+pv      add     eax, D2C_GETUNITY
         call    eax
         sub     eax, [m_py]
         imul    eax, eax
@@ -605,7 +605,7 @@ npc_skip_log:
         mov     eax, [esi+UNIT_ID]
         mov     [m_npcskip+ecx*4], eax
         mov     eax, [m_base]
-        add     eax, D2C_UNITTESTSELECT
+pv      add     eax, D2C_UNITTESTSELECT
         gc_uts  eax, esi, 0, 0, 0
         mov     edi, eax
         mov     eax, [esi+UNIT_DATA]
@@ -632,10 +632,10 @@ proc world_to_view uses ebx, wx, wy
     @@: lea     ecx, [wy]
         lea     edx, [wx]
         stdcall [pMapToAbsScreen], edx, ecx
-        lea     eax, [ebx+D2C_GETMOUSEXOFF]
+pv      lea     eax, [ebx+D2C_GETMOUSEXOFF]
         call    eax
         sub     [wx], eax
-        lea     eax, [ebx+D2C_GETMOUSEYOFF]
+pv      lea     eax, [ebx+D2C_GETMOUSEYOFF]
         call    eax
         sub     [wy], eax
   .fail:
@@ -651,12 +651,12 @@ unit_hover_point:
         push    ebx edi
         mov     ecx, esi
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITX
+pv      add     eax, D2C_GETUNITX
         call    eax
         mov     edi, eax
         mov     ecx, esi
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITY
+pv      add     eax, D2C_GETUNITY
         call    eax
         stdcall world_to_view, edi, eax
         mov     [m_hp_x], eax
@@ -664,16 +664,16 @@ unit_hover_point:
         ; the hover code (+51E80 -> +510F0) hit-tests in absolute screen space:
         ; (MouseX + GetMouseXOffset, MouseY + GetMouseYOffset - 8)
         mov     eax, [m_base]
-        add     eax, D2C_GETMOUSEXOFF
+pv      add     eax, D2C_GETMOUSEXOFF
         call    eax
         mov     [m_hp_ox], eax
         mov     eax, [m_base]
-        add     eax, D2C_GETMOUSEYOFF
+pv      add     eax, D2C_GETMOUSEYOFF
         call    eax
         sub     eax, 8
         mov     [m_hp_oy], eax
         mov     eax, [m_base]
-        mov     eax, [eax+D2C_SCREEN_H]
+pv      mov     eax, [eax+D2C_SCREEN_H]
         sub     eax, 31h                        ; the hover code's own HUD limit (+51D31)
         mov     [m_hp_ymax], eax
         xor     edi, edi
@@ -686,7 +686,7 @@ unit_hover_point:
         mov     edx, [m_base]                   ; inside the play area (not the HUD)
         test    eax, eax
         jle     .next
-        cmp     eax, [edx+D2C_SCREEN_W]
+pv      cmp     eax, [edx+D2C_SCREEN_W]
         jge     .next
         test    ecx, ecx
         jle     .next
@@ -696,16 +696,18 @@ unit_hover_point:
         mov     [m_hp_ty], ecx
         add     eax, [m_hp_ox]
         add     ecx, [m_hp_oy]
-        lea     edx, [edx+D2C_UNITTESTSELECT]
-if PATCH_ONE_EXE                                ; 1.14d: ecx unit, edx x, stack y, 1
+pv      lea     edx, [edx+D2C_UNITTESTSELECT]
+        cmp     [pc_one_exe], 0                 ; 1.14d: ecx unit, edx x, stack y, 1
+        je      .c113_8
         push    1
         push    ecx
         mov     ecx, esi
         xchg    eax, edx
         call    eax
-else
+        jmp     .cend_8
+  .c113_8:
         stdcall edx, esi, eax, ecx, 1
-end if
+  .cend_8:
         test    eax, eax
         jnz     .hit
   .next:
@@ -789,10 +791,10 @@ park_cursor:
         ; code +51E80 then does nothing) until the button is released (ClickMap
         ; L-up clears it). The pad's walk clicks hold no button: release the lock
         ; so the game keeps hovering the parked unit while the player moves.
-        mov     dword [edx+D2C_SEL_FLAG_B], 0
-        cmp     eax, [edx+D2C_MOUSEX]
+pv      mov     dword [edx+D2C_SEL_FLAG_B], 0
+pv      cmp     eax, [edx+D2C_MOUSEX]
         jne     .send
-        cmp     ecx, [edx+D2C_MOUSEY]
+pv      cmp     ecx, [edx+D2C_MOUSEY]
         je      .verify
   .send:
         stdcall cursor_to, eax, ecx
@@ -857,7 +859,7 @@ label_nav:
         push    ebx esi edi
         mov     [m_lbl_live], 0
         mov     [m_lbl_unit], 0
-        cmp     dword [ebp+D2C_UITABLE+UI_SHOWITEMS*4], 0
+pv      cmp     dword [ebp+D2C_UITABLE+UI_SHOWITEMS*4], 0
         je      .dead
         inc     [m_lbl_ticks]                   ; the first tick after Alt went down may
         cmp     [m_lbl_ticks], 2                ; still see the previous layout
@@ -965,7 +967,7 @@ label_nav:
 label_collect:
         push    ebx esi edi
         mov     [m_lbl_n], 0
-        mov     eax, [ebp+D2C_LBL_COUNT]
+pv      mov     eax, [ebp+D2C_LBL_COUNT]
         test    eax, eax
         jle     .ret
         cmp     eax, LBL_MAX
@@ -973,7 +975,7 @@ label_collect:
         mov     eax, LBL_MAX
     @@: mov     [m_lbl_gn], eax
         xor     edi, edi                        ; bucket
-  .bk:  mov     esi, [ebp+D2C_UNIT_TABLE+4*200h+edi*4]
+  .bk:  pv mov     esi, [ebp+D2C_UNIT_TABLE+4*200h+edi*4]
         mov     [m_scan_n], 0
   .ch:  test    esi, esi
         jz      .nb
@@ -983,7 +985,7 @@ label_collect:
         cmp     dword [esi+UNIT_MODE], ITEMMODE_GROUND
         jne     .nx
         xor     ecx, ecx                        ; is it in the label list?
-        lea     ebx, [ebp+D2C_LBL_LIST]
+pv      lea     ebx, [ebp+D2C_LBL_LIST]
   .lk:  cmp     [ebx+LBLG_UNIT], esi
         je      .add
         add     ebx, LBLG_SIZE
@@ -1303,12 +1305,12 @@ hover_verify:
         jne     .ret
         inc     [m_hov_ticks]
         mov     edx, [m_base]
-        cmp     dword [edx+D2C_SEL_FLAG_A], 0
+pv      cmp     dword [edx+D2C_SEL_FLAG_A], 0
         je      .notyet
-        mov     eax, [edx+D2C_HOVER_TYPE]
+pv      mov     eax, [edx+D2C_HOVER_TYPE]
         cmp     eax, [esi+UNIT_TYPE]
         jne     .notyet
-        mov     eax, [edx+D2C_HOVER_ID]
+pv      mov     eax, [edx+D2C_HOVER_ID]
         cmp     eax, [esi+UNIT_ID]
         jne     .notyet
         mov     [m_hov_state], 1
@@ -1319,13 +1321,13 @@ hover_verify:
         cmp     [m_hov_ticks], 30
         jb      .ret
         mov     [m_hov_state], 2
-        mov     eax, [edx+D2C_HOVER_TYPE]
+pv      mov     eax, [edx+D2C_HOVER_TYPE]
         shl     eax, 16
-        or      eax, [edx+D2C_SEL_FLAG_A]
+pv      or      eax, [edx+D2C_SEL_FLAG_A]
         mov     ecx, [esi+UNIT_TYPE]
-        stdcall ev, fmt_ev_hov_fail, [it_kind_names+ecx*4], [esi+UNIT_ID], [m_park_x], [m_park_y], eax, [edx+D2C_HOVER_ID]
+pv      stdcall ev, fmt_ev_hov_fail, [it_kind_names+ecx*4], [esi+UNIT_ID], [m_park_x], [m_park_y], eax, [edx+D2C_HOVER_ID]
         mov     edx, [m_base]
-        stdcall ev, fmt_ev_hov_fail2, [m_hp_x], [m_hp_y], [m_hp_hit], [edx+D2C_MOUSEX], [edx+D2C_MOUSEY], [edx+D2C_SEL_FLAG_B]
+pv      stdcall ev, fmt_ev_hov_fail2, [m_hp_x], [m_hp_y], [m_hp_hit], [edx+D2C_MOUSEX], [edx+D2C_MOUSEY], [edx+D2C_SEL_FLAG_B]
   .ret: ret
 
 ; ---------------------------------------------------------------------------
@@ -1334,7 +1336,7 @@ hover_verify:
 interact_press:
         push    esi
         mov     eax, [m_base]
-        cmp     dword [eax+D2C_CURSORITEM], 0
+pv      cmp     dword [eax+D2C_CURSORITEM], 0
         jne     .no
         cmp     [m_ui_block], 0
         jne     .no
@@ -1448,7 +1450,7 @@ interact_click:
         mov     [m_pk_t], eax
         mov     [m_pk_active], 1
         mov     eax, [m_base]
-        mov     eax, [eax+D2C_PLAYERUNIT]
+pv      mov     eax, [eax+D2C_PLAYERUNIT]
         stdcall get_stat, eax, STAT_GOLD
         mov     [m_pk_gold], eax
   .ret: ret
@@ -1476,7 +1478,7 @@ ia_pause_tick:
         cmp     [m_npc_talk], 0                 ; NPC talk state (npc_speech_b): over once
         je      .nt                             ; the NPC menu shows, or after NPC_TALK_MS
         mov     eax, [m_base]
-        cmp     dword [eax+D2C_UITABLE+08h*4], 0
+pv      cmp     dword [eax+D2C_UITABLE+08h*4], 0
         jne     .ntoff
         mov     eax, [m_now]
         sub     eax, [m_npc_talk_t]
@@ -1639,14 +1641,14 @@ pickup_watch:
         jne     .picked
         mov     ecx, esi                        ; still on the ground: next to it?
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITX
+pv      add     eax, D2C_GETUNITX
         call    eax
         sub     eax, [m_px]
         imul    eax, eax
         push    eax
         mov     ecx, esi
         mov     eax, [m_base]
-        add     eax, D2C_GETUNITY
+pv      add     eax, D2C_GETUNITY
         call    eax
         sub     eax, [m_py]
         imul    eax, eax
@@ -1669,7 +1671,7 @@ pickup_watch:
         ret
   .picked:
         mov     eax, [m_base]
-        mov     eax, [eax+D2C_PLAYERUNIT]
+pv      mov     eax, [eax+D2C_PLAYERUNIT]
         stdcall get_stat, eax, STAT_GOLD
         stdcall ev, fmt_ev_pk_ok, [m_pk_id], [m_pk_gold], eax, 0, 0, 0
         pop     esi
@@ -1762,7 +1764,7 @@ proc find_unit type, id
         add     eax, [m_base]
         mov     ecx, [id]
         and     ecx, 7Fh
-        mov     eax, [eax+D2C_UNIT_TABLE+ecx*4]
+pv      mov     eax, [eax+D2C_UNIT_TABLE+ecx*4]
         mov     ecx, [id]
   .l:   test    eax, eax
         jz      .r

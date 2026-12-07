@@ -37,7 +37,7 @@ act_tp:
         je      .dead
         cmp     [m_pmode], 0
         je      .dead
-        cmp     dword [ebx+D2C_CURSORITEM], 0
+pv      cmp     dword [ebx+D2C_CURSORITEM], 0
         jne     .cursor
         cmp     [m_town], 0
         jne     .town
@@ -70,18 +70,20 @@ act_tp:
         gc_item D2C_ITEM_BUSY, esi, ebx
         test    eax, eax
         jnz     .busy
-if PATCH_ONE_EXE                                ; 1.14d: cl id, edx, stack dword, dword
+        cmp     [pc_one_exe], 0                 ; 1.14d: cl id, edx, stack dword, dword
+        je      .c113_9
         push    [m_py]
         push    [m_px]
         mov     edx, [esi+UNIT_ID]
         mov     cl, PKT_USE_ITEM
-else
+        jmp     .cend_9
+  .c113_9:
         mov     ecx, [esi+UNIT_ID]
         mov     edx, [m_px]
         push    [m_py]
         mov     al, PKT_USE_ITEM
-end if
-        lea     edi, [ebx+D2C_SEND_BYTE_3DW]
+  .cend_9:
+pv      lea     edi, [ebx+D2C_SEND_BYTE_3DW]
         call    edi                             ; packet 20h id, x, y
         jmp     .sent
   .belt:
@@ -90,18 +92,20 @@ end if
         gc_item D2C_ITEM_BUSY, esi, ebx
         test    eax, eax
         jnz     .busy
-if PATCH_ONE_EXE
+        cmp     [pc_one_exe], 0                 ; one-exe patch (1.14d) here, 1.13 at .c113
+        je      .c113_10
         push    0
         push    0                               ; 0 = the player (1 = the mercenary)
         mov     edx, [esi+UNIT_ID]
         mov     cl, PKT_USE_BELT
-else
+        jmp     .cend_10
+  .c113_10:
         mov     ecx, [esi+UNIT_ID]
         xor     edx, edx                        ; 0 = the player (1 = the mercenary)
         push    0
         mov     al, PKT_USE_BELT
-end if
-        lea     edi, [ebx+D2C_SEND_BYTE_3DW]
+  .cend_10:
+pv      lea     edi, [ebx+D2C_SEND_BYTE_3DW]
         call    edi                             ; packet 26h id, 0, 0
   .sent:
         gc_item D2C_ITEM_MARK, esi, ebx         ; pending, like the client's own path
@@ -176,7 +180,7 @@ act_mercbelt:
         stdcall ev, fmt_ev_mb_sent, [m_bind_label], [m_mb_n], [esi+UNIT_ID], [esi+UNIT_TXT], [m_mb_merc], 0
         jmp     .ret
   .nomerc:
-        stdcall ev, fmt_ev_mb_nomerc, [m_bind_label], [ebx+D2C_EXPANSION], 0, 0, 0, 0
+pv      stdcall ev, fmt_ev_mb_nomerc, [m_bind_label], [ebx+D2C_EXPANSION], 0, 0, 0, 0
         jmp     .ret
   .mdead:
         stdcall ev, fmt_ev_mb_mdead, [m_bind_label], [m_mb_merc], 0, 0, 0, 0
@@ -189,13 +193,13 @@ act_mercbelt:
 ; merc_id -> eax = unit id of the player's hireling (pet list, type 7), or -1
 merc_id:
         mov     edx, [m_base]
-        cmp     dword [edx+D2C_EXPANSION], 0
+pv      cmp     dword [edx+D2C_EXPANSION], 0
         je      .no
         mov     ecx, [m_player]
         test    ecx, ecx
         jz      .no
         mov     ecx, [ecx+UNIT_ID]
-        mov     eax, [edx+D2C_PETLIST]
+pv      mov     eax, [edx+D2C_PETLIST]
   .walk:
         test    eax, eax
         jz      .no

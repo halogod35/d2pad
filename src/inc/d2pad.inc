@@ -12,31 +12,22 @@ match =BUILD_YMD, BUILD_YMD { BUILD_YMD equ 0 }
 D2PAD_VERSION equ '1.1.0+dev'
 LV = 1                          ; first byte of a log format: VERBOSE-only line (logf / ev skip it below level 2)
 
-; --- game patch: every patch-specific value lives in src/patch/<PATCH>.inc ----
-; scripts/build.sh passes  -d PATCH=113c|113d|...  (default 113c). One build = one
-; patch; the runtime check (src/inc/patch.inc) keeps d2pad inactive in any other.
+; --- game patches: every patch-specific value lives in src/patch/<patch>.inc ----
+; scripts/gen_patchtab.py turns them into src/inc/patch_tab.inc (generated, committed).
+; scripts/build.sh passes  -d PATCH=all  (default: ONE DLL for every patch file; the
+; running patch is identified at start-up, src/inc/patch.inc) or  -d PATCH=113c|...
+; (a DLL for that patch only: developer tool / oracle, see src/inc/patchval.inc).
+; d2pad stays inactive in a game none of its patches matches.
 ; Values the game defines in its data files / protocol (stat ids, items.txt rows,
 ; packet ids) and engine enums (UI slots, hotkey commands, unit modes, click types)
 ; stay below: they are the same in 1.13c, 1.13d and 1.14d.
-match =PATCH, PATCH { PATCH equ 113c }
-match =113c, PATCH { include '../patch/113c.inc' }
-match =113d, PATCH { include '../patch/113d.inc' }
-match =114d, PATCH { include '../patch/114d.inc' }
-if ~ defined PATCH_FILE_OK
-        display 'd2pad: unknown PATCH (use 113c, 113d or 114d; see src/patch/)', 13, 10
+match =PATCH, PATCH { PATCH equ all }
+include 'patch_tab.inc'
+if ~ defined PT_ONE_PATCH
+        display 'd2pad: unknown PATCH (use all, or one of the patches in src/patch/)', 13, 10
         err
 end if
-; patch values inside log strings, as text (same bytes as typed for 1.13c):
-;   dbhex value, digits  -> upper-case hex digits;  dbdec5 value -> 5 decimal digits
-macro dbhex v, n {
-  repeat n
-    if ((v shr ((n-%)*4)) and 0Fh) < 10
-        db '0' + ((v shr ((n-%)*4)) and 0Fh)
-    else
-        db 'A' - 10 + ((v shr ((n-%)*4)) and 0Fh)
-    end if
-  end repeat }
-macro dbdec5 v { db '0'+(v/10000) mod 10, '0'+(v/1000) mod 10, '0'+(v/100) mod 10, '0'+(v/10) mod 10, '0'+v mod 10 }
+include 'patchval.inc'           ; pv / pval / dbhex, the table section
 include 'gamecall.inc'           ; module bases, function addresses, patch-dependent call shapes
 ; layout assumptions hard-coded in the instructions (see the patch file)
 if CMDT_SIZE <> 12 | UNIT_HASH_BUCKETS <> 128

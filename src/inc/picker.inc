@@ -34,7 +34,7 @@ picker_reset:
 ; picker_toggle: LT + Select released (handle_buttons)
 picker_toggle:
         mov     eax, [m_base]
-        stdcall ev, fmt_pk_toggle, [eax+D2C_UITABLE+03h*4], [eax+D2C_PK_SIDE], 0, 0, 0, 0
+pv      stdcall ev, fmt_pk_toggle, [eax+D2C_UITABLE+03h*4], [eax+D2C_PK_SIDE], 0, 0, 0, 0
         stdcall run_cmd, CMD_SKILLBAR, sz_pk_cmd
         ret
 
@@ -42,10 +42,10 @@ picker_toggle:
 ; the game built this frame. Label 0A idx side 00, item field = skill id.
 add_picker_icons:
         mov     [m_pk_n], 0
-        cmp     dword [ebx+D2C_UITABLE+03h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+03h*4], 0
         je      .ret
         push    esi edi
-        movzx   ecx, byte [ebx+D2C_PK_COUNT]
+pv      movzx   ecx, byte [ebx+D2C_PK_COUNT]
         cmp     ecx, PK_MAX
         jbe     @f
         mov     ecx, PK_MAX
@@ -56,15 +56,15 @@ add_picker_icons:
         jae     .done
         mov     edi, ecx
         shl     edi, 16
-        mov     eax, [ebx+D2C_PK_SIDE]
+pv      mov     eax, [ebx+D2C_PK_SIDE]
         and     eax, 1
         shl     eax, 8
         or      edi, eax
         or      edi, TG_PICK shl 24
-        mov     eax, [ebx+D2C_PK_SKILL+ecx*4]
+pv      mov     eax, [ebx+D2C_PK_SKILL+ecx*4]
         mov     [m_at_item], eax
-        mov     esi, [ebx+D2C_PK_Y+ecx*4]       ; bottom
-        mov     eax, [ebx+D2C_PK_X+ecx*4]       ; left
+pv      mov     esi, [ebx+D2C_PK_Y+ecx*4]       ; bottom
+pv      mov     eax, [ebx+D2C_PK_X+ecx*4]       ; left
         lea     edx, [eax+PK_ICON]
         lea     ecx, [esi-PK_ICON]
         call    add_target
@@ -81,7 +81,7 @@ pk_find_skill:
         xor     eax, eax
   .l:   cmp     eax, [m_pk_n]
         jae     .no
-        cmp     [ebx+D2C_PK_SKILL+eax*4], ecx
+pv      cmp     [ebx+D2C_PK_SKILL+eax*4], ecx
         je      .r
         inc     eax
         jmp     .l
@@ -93,7 +93,7 @@ pk_snap:
         push    edi
         mov     edi, eax
         shl     edi, 16
-        mov     eax, [ebx+D2C_PK_SIDE]
+pv      mov     eax, [ebx+D2C_PK_SIDE]
         and     eax, 1
         shl     eax, 8
         or      edi, eax
@@ -106,7 +106,7 @@ pk_snap:
 ; list opens (or switches side) the cursor snaps to the hand's current skill; a
 ; pending A from the right list is completed here once the LEFT list is built.
 picker_default:
-        cmp     dword [ebx+D2C_UITABLE+03h*4], 0
+pv      cmp     dword [ebx+D2C_UITABLE+03h*4], 0
         jne     .open
         mov     [m_pk_open], 0
         mov     [m_pk_b], 0
@@ -117,18 +117,18 @@ picker_default:
         je      .ret                            ; built by the next frame
         ; the arrays are rebuilt by the next frame's draw: after a side change they
         ; still hold the other list. Left list grows from x 50h, right from W-80h.
-        mov     eax, [ebx+D2C_SCREEN_W]
+pv      mov     eax, [ebx+D2C_SCREEN_W]
         shr     eax, 1
-        cmp     dword [ebx+D2C_PK_SIDE], 0
+pv      cmp     dword [ebx+D2C_PK_SIDE], 0
         je      @f
-        cmp     [ebx+D2C_PK_X], eax
+pv      cmp     [ebx+D2C_PK_X], eax
         jge     .ret                            ; left side, but still the right list
         jmp     .built
-    @@: cmp     [ebx+D2C_PK_X], eax
+    @@: pv cmp     [ebx+D2C_PK_X], eax
         jl      .ret                            ; right side, but still the left list
   .built:
         mov     [m_pk_ready], 1
-        mov     eax, [ebx+D2C_PK_SIDE]
+pv      mov     eax, [ebx+D2C_PK_SIDE]
         cmp     [m_pk_open], 0
         je      .first
         cmp     eax, [m_pk_side]
@@ -188,7 +188,7 @@ pk_log_list:
         jae     .d
         cmp     esi, 24
         jae     .d
-        stdcall ev, fmt_pk_icon, esi, [ebx+D2C_PK_SKILL+esi*4], [ebx+D2C_PK_X+esi*4], [ebx+D2C_PK_Y+esi*4], [ebx+D2C_PK_ITEM+esi*4], 0
+pv      stdcall ev, fmt_pk_icon, esi, [ebx+D2C_PK_SKILL+esi*4], [ebx+D2C_PK_X+esi*4], [ebx+D2C_PK_Y+esi*4], [ebx+D2C_PK_ITEM+esi*4], 0
         inc     esi
         jmp     .l
   .d:   pop     esi
@@ -234,7 +234,7 @@ pk_icon_under_cursor:
         mov     eax, [tg_buf+eax+24]
         shr     eax, 16
         and     eax, 0FFh
-        mov     ecx, [ebx+D2C_PK_SKILL+eax*4]
+pv      mov     ecx, [ebx+D2C_PK_SKILL+eax*4]
         ret
   .no:  or      eax, -1
   .r:   ret
@@ -247,7 +247,7 @@ proc pk_bind uses esi edi, fidx
         mov     esi, ecx                        ; skill id
         mov     [m_pk_icon], eax
         mov     edi, [fidx]
-        mov     eax, [ebx+D2C_HOTKEY_SKILL+edi*4]
+pv      mov     eax, [ebx+D2C_HOTKEY_SKILL+edi*4]
         mov     [m_pk_was], eax
         lea     eax, [edi+CMD_SKILL1]
         cmp     edi, 8
@@ -255,11 +255,11 @@ proc pk_bind uses esi edi, fidx
         lea     eax, [edi+CMD_SKILL9-8]
     @@: stdcall run_cmd, eax, [fkey_labels+edi*4]
         mov     eax, sz_pk_right
-        cmp     dword [ebx+D2C_HOTKEY_LEFT+edi*4], 0
+pv      cmp     dword [ebx+D2C_HOTKEY_LEFT+edi*4], 0
         je      @f
         mov     eax, sz_pk_left
-    @@: stdcall ev, fmt_pk_bind, [fkey_labels+edi*4], esi, [m_pk_icon], [ebx+D2C_HOTKEY_SKILL+edi*4], eax, [m_pk_was]
-        mov     eax, [ebx+D2C_HOTKEY_SKILL+edi*4]
+    @@: pv stdcall ev, fmt_pk_bind, [fkey_labels+edi*4], esi, [m_pk_icon], [ebx+D2C_HOTKEY_SKILL+edi*4], eax, [m_pk_was]
+pv      mov     eax, [ebx+D2C_HOTKEY_SKILL+edi*4]
         cmp     eax, esi
         je      .ret
         stdcall ev, fmt_pk_bindfail, [fkey_labels+edi*4], esi, eax, 0, 0, 0
@@ -288,12 +288,12 @@ pk_bind_act:
 
 ; pk_open_left: the game's HUD left-skill button (click) opens the LEFT list
 pk_open_left:
-        mov     eax, [ebx+D2C_SCREEN_H]
+pv      mov     eax, [ebx+D2C_SCREEN_H]
         sub     eax, HUD_SKILL_DY
         mov     [m_snap], 0
         stdcall cursor_to, HUD_LSKILL_CX, eax
         stdcall click, 0, 0
-        stdcall ev, fmt_pk_hudleft, [m_cx], [m_cy], [ebx+D2C_UITABLE+03h*4], [ebx+D2C_PK_SIDE], 0, 0
+pv      stdcall ev, fmt_pk_hudleft, [m_cx], [m_cy], [ebx+D2C_UITABLE+03h*4], [ebx+D2C_PK_SIDE], 0, 0
         ret
 
 ; picker_buttons (ebx = D2Client): ui_handle calls this instead of ui_buttons while
@@ -355,7 +355,7 @@ picker_buttons:
         jne     .a
   .bclose:
         mov     [m_pk_b], 0
-        stdcall ev, fmt_pk_close, [ebx+D2C_PK_SIDE], 0, 0, 0, 0, 0
+pv      stdcall ev, fmt_pk_close, [ebx+D2C_PK_SIDE], 0, 0, 0, 0, 0
         stdcall run_cmd, CMD_SKILLBAR, sz_pk_close
         jmp     .ret
   .a:
@@ -369,7 +369,7 @@ picker_buttons:
         jne     @f
         stdcall ev, fmt_pk_noicon, sz_pk_a, [m_cx], [m_cy], 0, 0, 0
         jmp     .lb
-    @@: cmp     dword [ebx+D2C_PK_SIDE], 0
+    @@: pv cmp     dword [ebx+D2C_PK_SIDE], 0
         je      .a_right
         mov     [m_pk_skill], ecx
         stdcall ev, fmt_pk_aleft, ecx, eax, [m_cx], [m_cy], 0, 0
@@ -390,7 +390,7 @@ picker_buttons:
   .lb:  ; --- LB: the other list
         test    esi, BTN_LB
         jz      .ret
-        mov     edi, [ebx+D2C_PK_SIDE]          ; (closing may reset the side)
+pv      mov     edi, [ebx+D2C_PK_SIDE]          ; (closing may reset the side)
         stdcall ev, fmt_pk_switch, edi, 0, 0, 0, 0, 0
         stdcall run_cmd, CMD_SKILLBAR, sz_pk_close
         test    edi, edi
