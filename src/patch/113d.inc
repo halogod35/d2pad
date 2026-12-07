@@ -127,7 +127,7 @@ D2C_HOVER_TYPE      = 11C93Ch ; 1.13c: 11964Ch. hovered unit type  } read by Get
 D2C_HOVER_ID        = 11C928h ; 1.13c: 119638h. hovered unit id    } [D2C_SEL_FLAG_A] != 0. disasm of +51A80. 1.13d: xref vote 7/7 of 7 code sites [high]
 D2C_PETLIST         = 11CE30h ; 1.13c: 11C4D4h. first pet record (hireling command 36h +3AEE0 walks it). disasm. 1.13d: xref vote 51/51 of 55 code sites [high]
 D2C_TRADE_NPC       = 101895h ; 1.13c: 11971Dh. dd (unaligned) id of the NPC traded with; +4 = valid flag. snapdiff + xrefs. 1.13d: xref vote 94/94 of 105 code sites; BH 1.13d agrees [high]
-D2C_NPCDLG_DEPTH    = 11C940h ; 1.13c: 10B208h. NPC dialog stack depth (speech / menu / Talk submenu). snapdiff + xrefs. 1.13d: xref vote 5/5 of 5 code sites [high]
+D2C_NPC_SPEECH      = 101A70h ; 1.13c: 113A80h. 1 while an NPC speech text shows. 1.13d: the Esc skip +77460 is 1.13c +7E6E0 (same code, other addresses); 8/8 code sites as in 1.13c [high]
 ; --- screen / inventory layout (cache filled by +408C0 from inventory.txt) ---
 D2C_SCREEN_W        = 0F7034h ; 1.13c: 0DBC48h. 640 / 800. BH ScreenSizeX. 1.13d: xref vote 343/344 of 388 code sites; BH 1.13d agrees [high]
 D2C_SCREEN_H        = 0F7038h ; 1.13c: 0DBC4Ch. 480 / 600. BH ScreenSizeY. 1.13d: xref vote 331/332 of 349 code sites; BH 1.13d agrees [high]

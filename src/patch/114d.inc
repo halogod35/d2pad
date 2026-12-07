@@ -147,9 +147,10 @@ D2C_PETLIST         = 3BB5BCh   ; 7BB5BC. 1.13c: 11C4D4h. hireling command 36h (
                                 ; DD pet list head [high]
 D2C_TRADE_NPC       = 3C0D25h   ; 7C0D25. 1.13c: 11971Dh. 4B3230 returns [7C0D25] and the valid flag
                                 ; [7C0D29] (+4, as in 1.13c); d2bs RecentInteractId 0x3C0D25 [high]
-D2C_NPCDLG_DEPTH    = 3C0E5Ch   ; 7C0E5C. 1.13c: 10B208h. +1 in the two dialog openers 4B7CD0 / 4B7EB0, -1 in
-                                ; the destroyer 4B8020 (dialog.cpp, same list +0B0Ch walk) as 1.13c; d2bs
-                                ; TransactionDialogs 0x3C0E5C [medium: in-game check wanted]
+D2C_NPC_SPEECH      = 3BF1C0h   ; 7BF1C0. 1.13c: 113A80h. 1 while an NPC speech text shows (.\UI\text.cpp):
+                                ; set by the speech starters 4A10E0 / 4A1320, cleared by the per-frame draw
+                                ; 4A0E70 when the text ends, read by the Esc skip 4A08C0; 8/8 code sites as in
+                                ; 1.13c. In game: 0 / 1 / 0 around Tyrael's speech (snapdiff) [high]
 ; --- screen / inventory layout (cache 4835B0 = 1.13c +908C0, same call order) ---
 D2C_SCREEN_W        = 31146Ch   ; 71146C. 1.13c: 0DBC48h. pair: UnitTestSelect / picker; d2bs + LF 0x31146C [high]
 D2C_SCREEN_H        = 311470h   ; 711470. 1.13c: 0DBC4Ch. d2bs ScreenSizeY 0x311470; '-31h' HUD limit users [high]

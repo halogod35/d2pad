@@ -1350,11 +1350,12 @@ lb_release:
 ; so the pad is in world mode and B would be F2 (skill hotkey 2). d2pad knows
 ; it talks to an NPC (m_npc_talk: set by the interact click on an NPC, cleared
 ; when the NPC menu (slot 08) opens, by a stick walk, an area change or after
-; NPC_TALK_MS); the game's NPC dialog stack depth D2Client+10B208 (speech 1 ->
-; menu 2 -> Talk submenu 3; inc +54296, dec +53B0C) must be > 0 as well (it is
-; not reset when the menu closes, so it cannot be used alone). Then B sends Esc,
-; which ends the speech exactly like the keyboard: the NPC menu (slot 08) opens
-; and the next B closes it in UI mode.
+; NPC_TALK_MS), and the game's own NPC speech flag D2C_NPC_SPEECH (1 while the
+; speech text shows; the flag the game's Esc skip reads) must be set. Then B sends
+; Esc, which ends the speech exactly like the keyboard. An NPC may have several
+; speeches queued (Tyrael: Mephisto's defeat, then Izual): the next one starts and
+; the next B ends it too (m_npc_talk stays set); after the last one the NPC menu
+; (slot 08) opens and the next B closes it in UI mode.
 npc_speech_b:
         mov     edx, [m_base]
         xor     eax, eax
@@ -1362,10 +1363,9 @@ npc_speech_b:
         je      .r
 pv      cmp     dword [edx+D2C_UITABLE+08h*4], 0
         jne     .r
-pv      mov     ecx, [edx+D2C_NPCDLG_DEPTH]
+pv      mov     ecx, [edx+D2C_NPC_SPEECH]
         test    ecx, ecx
-        jle     .r
-        mov     [m_npc_talk], 0
+        jz      .r
         push    ecx
         call    real_esc
         pop     ecx

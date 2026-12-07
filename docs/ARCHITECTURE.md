@@ -228,7 +228,7 @@ D2Client.dll unless noted. "Known" = documented by prior projects (BH, D2BS, d2l
 | Inventory layout cache | `+10B2C0` … `+10B408` | found |
 | Vendor tab / skill-tree page | `+11BC48` / `+E24F8` | found |
 | Trade / shop cursor state (5 = Yes/No prompt) | `+11BC34` | found |
-| NPC dialog depth | `+10B208` | found |
+| NPC speech showing (flag) | `+113A80` | found |
 | D2Lang GetLocaleText (fastcall, cx = id) | `#10003` | known |
 | D2Win first control / focus / modal list | `+214A0` / `+214B0` / `+214B8` | known (modal list found) |
 | DrawCursor; cursor-on flag | `+16A90`; `+11C4F0` | found |

@@ -1441,7 +1441,7 @@ fmt_ev_itemdump db LV,'ui:   item grid %u txt %u loc|node<<8 %04X at col %u row 
 fmt_ev_unit   db LV,'dev: unit type %u id %u txt %u at (%d,%d) selectable %u',0
 fmt_ev_unit1  db LV,'dev:     monster mode %u unitflags %08X unitflags2 %08X monstats flags %08X (npc 100, interact 200, intown 400) name str %u "%s"',0
 sz_empty      db 0
-fmt_ev_npc_speech db LV,'interact: B = Esc - NPC speech showing (NPC dialog depth %u, no menu slot): ended like the keyboard Esc',0
+fmt_ev_npc_speech db LV,'interact: B = Esc - NPC speech showing (speech flag %u, no NPC menu): ended like the keyboard Esc',0
 fmt_ev_npc_skip db LV,'interact: NPC "%s" (monstats %u, id %u) is not talkable - MonStats flags %08X have no interact bit (200); game selectable %u; dist2 %u - not a target',0
 fmt_ev_ms_hdr db LV,'dev: MonStats table: record size %u, row 0 at %08X - rows with the npc (100) or interact (200) flag:',0
 fmt_ev_ms_row db LV,'dev:   monstats %u flags %08X name str %u "%s"',0

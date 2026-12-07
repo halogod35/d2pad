@@ -130,7 +130,9 @@ D2C_HOVER_TYPE      = 11964Ch   ; hovered unit type  } read by GetSelectedUnit w
 D2C_HOVER_ID        = 119638h   ; hovered unit id    } [D2C_SEL_FLAG_A] != 0. disasm of +51A80
 D2C_PETLIST         = 11C4D4h   ; first pet record (hireling command 36h +3AEE0 walks it). disasm
 D2C_TRADE_NPC       = 11971Dh   ; dd (unaligned) id of the NPC traded with; +4 = valid flag. snapdiff + xrefs
-D2C_NPCDLG_DEPTH    = 10B208h   ; NPC dialog stack depth (speech / menu / Talk submenu). snapdiff + xrefs
+D2C_NPC_SPEECH      = 113A80h   ; 1 while an NPC speech text shows (UI\text.cpp): set by the speech starters
+                                ; +7CFC0 / +7D3C0 (with the text's +16h flag), cleared by the per-frame text
+                                ; draw +7EA90 when the text ends, read by the Esc skip +7E6E0. disasm
 ; --- screen / inventory layout (cache filled by +408C0 from inventory.txt) ---
 D2C_SCREEN_W        = 0DBC48h   ; 640 / 800. BH ScreenSizeX
 D2C_SCREEN_H        = 0DBC4Ch   ; 480 / 600. BH ScreenSizeY
