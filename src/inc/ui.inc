@@ -231,6 +231,7 @@ ui_release_all:
         mov     byte [vk_state+eax], 0
         mov     [m_ui_mod_vk], 0
     @@: mov     [m_qt_phase], 0
+        mov     [m_esc_parked], 0               ; next Esc menu parks the cursor again
         mov     [m_turbo_logged], 0             ; first drop / hold per panel
         mov     [m_sp_logged], 0                ; session is logged at normal level
         mov     [m_sp_busy], 0
@@ -311,7 +312,23 @@ ui_escmenu:
         ; and up inside one message is lost (Enter on "Options" did nothing; held
         ; across frames it opened the submenu). So every menu key is held ~100 ms
         ; (key_hold: down now, up from key_hold_tick).
-        call    nav_dir_edge                    ; eax = 0..3 or -1 (with auto-repeat)
+        ; The game also selects the entry under the mouse cursor on every frame,
+        ; so a (hidden) cursor left over an entry pins the selection there and
+        ; Up / Down do nothing (seen at 640x480: 'Save and Exit' could not be
+        ; reached). Once per opening the cursor is parked in the screen corner,
+        ; away from every entry (Esc menu and its submenus only, not the NPC menu).
+pv      cmp     dword [ebx+D2C_UI_ESCMENU], 0
+        je      .nopark
+        cmp     [m_esc_parked], 0
+        jne     .nav
+        mov     [m_esc_parked], 1
+        stdcall ev, fmt_ev_escpark, [m_cx], [m_cy], ESC_PARK_X, ESC_PARK_Y, 0, 0
+        stdcall cursor_to, ESC_PARK_X, ESC_PARK_Y
+        mov     [m_snap], 0
+        jmp     .nav
+  .nopark:
+        mov     [m_esc_parked], 0
+  .nav: call    nav_dir_edge                    ; eax = 0..3 or -1 (with auto-repeat)
         cmp     eax, -1
         je      .btn
         mov     ecx, [esc_vk_tab+eax*4]

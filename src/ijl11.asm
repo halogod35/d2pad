@@ -1508,6 +1508,7 @@ fmt_ev_uimode_on  db LV,'UI mode ON: cursor (%d,%d), screen %ux%u, hires %u, exp
 fmt_ev_uimode_off db LV,'UI mode OFF: cursor (%d,%d) - pad drives the character again',0
 fmt_ev_extmove  db LV,'ui: cursor moved by the real mouse to (%d,%d) - unsnapped',0
 fmt_ev_esckey   db LV,'ui: Esc menu key %s',0
+fmt_ev_escpark  db 'ui: Esc menu open - cursor (%d,%d) parked at (%d,%d), off the menu entries (the game selects the entry under the cursor)',0
 sz_esc_up       db 'Up',0
 sz_esc_down     db 'Down',0
 sz_esc_enter    db 'Enter (A)',0
@@ -2105,7 +2106,8 @@ m_r_x1        dd ?
 m_r_y1        dd ?
 m_ci          dd ?
 m_ci_prev     dd ?
-m_ciu         dd ?                  ; Tome/Scroll of Identify behind the identify cursor, else 0
+m_ciu         dd ?
+m_esc_parked  dd ?                  ; Esc menu open: the cursor was parked off its entries                  ; Tome/Scroll of Identify behind the identify cursor, else 0
 m_ci_w        dd ?
 m_ci_h        dd ?
 m_origin_ok   dd ?
