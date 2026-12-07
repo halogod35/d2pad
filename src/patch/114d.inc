@@ -267,7 +267,7 @@ DT_SKILLSTXT        = 0B98h     ; [same] SkillDescOf 4A89D0 / DD skill_row 45C4B
 DT_SKILLSCOUNT      = 0BA0h     ; [same] same [high]
 SKILLSTXT_SIZE      = 23Ch      ; [same] 'imul ecx,ecx,23Ch' in 4A89D0 [high]
 SKT_FLAGS           = 04h       ; [same] DD skill_row_byte5_bit0 (byte +5 of the flags dword) [high]
-SKT_RANGE           = 14h       ; [same] D2MOO layout, record size unchanged [medium: in game]
+SKT_RANGE           = 14h       ; [same] 462BFA 'movsx eax,byte [row+14h] / sub eax,1' = 1.13c +1BC9D [high]
 DT_ITEMTYPES        = 0BF8h     ; [same] ItemBeltable 62BAD0 [high]
 DT_ITEMTYPESCOUNT   = 0BFCh     ; [same] same [high]
 ITEMTYPES_SIZE      = 0E4h      ; [same] same ('imul eax,eax,0E4h', +19h Beltable) [high]
