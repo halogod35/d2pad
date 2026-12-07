@@ -103,7 +103,7 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 
 | Line | Meaning |
 |---|---|
-| `d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build …) loaded: game patch 1.13c (module …, log Z:\…\d2pad.log)` | d2pad loaded and recognised the game's patch (`unknown` = d2pad stays off, see the `d2pad:` line after it). |
+| `d2pad 1.2.0-dev for 1.13c, 1.13d, 1.14d (release build …) loaded: game patch 1.13c (module …, log Z:\…\d2pad.log)` | d2pad loaded and recognised the game's patch (`unknown` = d2pad stays off, see the `d2pad:` line after it). |
 | `movie: hooked D2gfx #10027 PlayMovie …` | Movies can be skipped with A, B or Start. |
 | `ijl11o.dll at …: loaded, exports forwarded` | The original JPEG library was found. `MISSING` = re-run the installer. |
 | `XInput: using xinput1_4.dll at …` | Wine's builtin XInput (1_4, 1_3 or 9_1_0 are all fine). `XInput: none …` is bad: see troubleshooting. |

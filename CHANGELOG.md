@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Planned as **1.2.0** (not released yet). Development builds are labelled `1.2.0-dev`.
+
 More game patches: d2pad now supports Diablo II LoD **1.13c, 1.13d and 1.14d with one `ijl11.dll`**, tested in game on all three. Nothing changes for 1.13c players apart from the start-up check.
 
 - **One DLL for 1.13c, 1.13d and 1.14d:** the DLL recognises the game when it starts (PE timestamp and image size of D2Win / D2gfx / D2Lang, or of Game.exe for 1.14d) and then sets that patch's values in its own code, once, before it touches the game. The first log line names the result: `d2pad … for 1.13c, 1.13d, 1.14d (release build …) loaded: game patch 1.13d (…)`. In any other version it logs one line (`d2pad: the game is a different or unknown version (d2pad supports 1.13c, 1.13d, 1.14d) - d2pad disabled …`) and does nothing at all (no hooks, no pad input); the game itself runs normally. A supported Game.exe with foreign DLLs is reported as a mixed or modified install.
