@@ -1,7 +1,8 @@
 ; patch/113d.inc - everything d2pad knows about Diablo II LoD 1.13d.
 ;
 ; Same symbols, same order as src/patch/113c.inc (read its header for the markers).
-; Build: sh scripts/build.sh --patch 113d release dev
+; Part of the all-patches build (scripts/gen_patchtab.py); a 1.13d-only build for
+; development: sh scripts/build.sh --patch 113d release dev
 ;
 ; Filled in by P7-03 from the 1.13d files (F:\Projects\Diablo II 1.13d, official
 ; LODPatch_113d). Each comment keeps the 1.13c value and how it was found there, then
@@ -60,7 +61,8 @@ MOD_D2LANG          equ 'D2Lang.dll'
 ;   the hooks and calls use the 1.13 byte shapes / calling conventions (src/inc/gamecall.inc).
 ; 1 = everything in the process exe (1.14d): every 'module base' is GetModuleHandleA(NULL),
 ;   every D2C_/D2W_ value is an RVA in the exe, ORD_* are RVAs too, and gamecall.inc uses
-;   the 1.14d call shapes. Only src/inc/gamecall.inc and a few marked spots test it.
+;   the 1.14d call shapes. d2pad tests it at run time (pc_one_exe): src/inc/gamecall.inc
+;   and the spots marked 'one-exe patch' in the code.
 PATCH_ONE_EXE       = 0
 TXT_CLIENT          equ 'D2Client'  ; how log lines name the module the D2C_ RVAs are relative to
 TXT_BADVER          equ 'D2Client / D2Common' ; what the per-base identity check compares (log)

@@ -1,16 +1,20 @@
 ; patch/113c.inc - everything d2pad knows about ONE game patch: Diablo II LoD 1.13c.
 ;
-; Included by src/inc/d2pad.inc when the build is made with  -d PATCH=113c
-; (the default; scripts/build.sh --patch 113c). Every value in here can change
-; between patches: module identity, RVAs, ordinals, IAT slots, the original bytes
-; the hooks expect, and the layout of the game structures d2pad reads.
+; scripts/gen_patchtab.py reads every patch file and writes src/inc/patch_tab.inc,
+; which the build includes (run it after any change here; scripts/build.sh refuses a
+; stale table). A value that is the same in every patch file becomes a constant; a
+; value that differs becomes a patch value that d2pad sets at start-up for the
+; identified patch (src/inc/patchval.inc). Every value in here can change between
+; patches: module identity, RVAs, ordinals, IAT slots, the original bytes the hooks
+; expect, and the layout of the game structures d2pad reads.
 ; Values the game defines in its data files or protocol (stat ids, items.txt rows,
 ; packet ids, sound ids) and the engine's enums (UI slots, hotkey command ids, unit
 ; modes, ClickMap click types) are the same in 1.13c, 1.13d and 1.14d and stay in
 ; src/inc/d2pad.inc.
 ;
 ; Every symbol here must also exist in every other patch file (src/patch/*.inc,
-; same names, same order). src/patch/113d.inc is the template for a new patch.
+; same names, same order; the generator checks it). src/patch/113d.inc is the
+; template for a new patch with game DLLs, 114d.inc for a one-exe patch.
 ;
 ; Markers in the comments:
 ;   [same]   a structure offset / layout believed identical in 1.13c, 1.13d and
@@ -60,7 +64,8 @@ MOD_D2LANG          equ 'D2Lang.dll'
 ;   the hooks and calls use the 1.13 byte shapes / calling conventions (src/inc/gamecall.inc).
 ; 1 = everything in the process exe (1.14d): every 'module base' is GetModuleHandleA(NULL),
 ;   every D2C_/D2W_ value is an RVA in the exe, ORD_* are RVAs too, and gamecall.inc uses
-;   the 1.14d call shapes. Only src/inc/gamecall.inc and a few marked spots test it.
+;   the 1.14d call shapes. d2pad tests it at run time (pc_one_exe): src/inc/gamecall.inc
+;   and the spots marked 'one-exe patch' in the code.
 PATCH_ONE_EXE       = 0
 TXT_CLIENT          equ 'D2Client'  ; how log lines name the module the D2C_ RVAs are relative to
 TXT_BADVER          equ 'D2Client / D2Common' ; what the per-base identity check compares (log)

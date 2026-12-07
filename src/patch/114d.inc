@@ -1,7 +1,8 @@
 ; patch/114d.inc - everything d2pad knows about Diablo II LoD 1.14d (Game.exe 1.14.3.71).
 ;
 ; Same symbols, same order as src/patch/113c.inc (read its header for the markers).
-; Build: sh scripts/build.sh --patch 114d release dev
+; Part of the all-patches build (scripts/gen_patchtab.py); a 1.14d-only build for
+; development: sh scripts/build.sh --patch 114d release dev
 ;
 ; 1.14d has no game DLLs: D2Client, D2Common, D2Win, D2gfx, D2Lang ... are linked
 ; into Game.exe (image base 400000h, no ASLR flag, but a .reloc section). So:
