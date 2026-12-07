@@ -76,6 +76,7 @@ pv      mov     eax, [ebx+D2C_UITABLE+esi*4]
 pv      mov     eax, [ebx+D2C_UI_ESCMENU]
         test    eax, eax
         jnz     @f
+        mov     [m_esc_parked], 0               ; closed (also across Save and Exit): park again
 pv      mov     eax, [ebx+D2C_UITABLE+08h*4]
         test    eax, eax
         jz      @f
