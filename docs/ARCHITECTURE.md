@@ -147,7 +147,7 @@ The first log lines name the result:
 ```
 d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch 1.13d (module …, log …\d2pad.log)
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.64 = 1.13d
-patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (403 patch values set)
+patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (404 patch values set)
 ```
 
 When no row matches, the worker logs the closest mismatch and one clear line, and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data, and the sentinels stay where they are (that code never runs). The proxy exports keep forwarding to `ijl11o.dll`.
