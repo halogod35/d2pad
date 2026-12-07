@@ -163,7 +163,7 @@ xf_game:
 ; Dev build: D2PAD_MOUSE_PROC=chain|class|map forces a / b / c.
 mp_select:
         push    ebx esi edi
-        invoke  GetModuleHandleA, sz_d2win
+        gm_module sz_d2win                      ; 1.14d: the exe = 'inside the game image'
         mov     [mp_d2win], eax
         invoke  GetClassLongA, [hwnd_game], GCL_WNDPROC
         mov     [mp_class], eax

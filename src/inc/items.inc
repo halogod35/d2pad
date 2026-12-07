@@ -67,36 +67,44 @@ act_tp:
   .tome:
         mov     [m_tpu_kind], sz_tpu_tome
   .use_inv:
-        mov     eax, esi
-        lea     ecx, [ebx+D2C_ITEM_BUSY]
-        call    ecx
+        gc_item D2C_ITEM_BUSY, esi, ebx
         test    eax, eax
         jnz     .busy
+if PATCH_ONE_EXE                                ; 1.14d: cl id, edx, stack dword, dword
+        push    [m_py]
+        push    [m_px]
+        mov     edx, [esi+UNIT_ID]
+        mov     cl, PKT_USE_ITEM
+else
         mov     ecx, [esi+UNIT_ID]
         mov     edx, [m_px]
         push    [m_py]
         mov     al, PKT_USE_ITEM
+end if
         lea     edi, [ebx+D2C_SEND_BYTE_3DW]
         call    edi                             ; packet 20h id, x, y
         jmp     .sent
   .belt:
         mov     esi, eax
         mov     [m_tpu_kind], sz_tpu_scroll_belt
-        mov     eax, esi
-        lea     ecx, [ebx+D2C_ITEM_BUSY]
-        call    ecx
+        gc_item D2C_ITEM_BUSY, esi, ebx
         test    eax, eax
         jnz     .busy
+if PATCH_ONE_EXE
+        push    0
+        push    0                               ; 0 = the player (1 = the mercenary)
+        mov     edx, [esi+UNIT_ID]
+        mov     cl, PKT_USE_BELT
+else
         mov     ecx, [esi+UNIT_ID]
         xor     edx, edx                        ; 0 = the player (1 = the mercenary)
         push    0
         mov     al, PKT_USE_BELT
+end if
         lea     edi, [ebx+D2C_SEND_BYTE_3DW]
         call    edi                             ; packet 26h id, 0, 0
   .sent:
-        mov     eax, esi
-        lea     ecx, [ebx+D2C_ITEM_MARK]
-        call    ecx                             ; pending, like the client's own path
+        gc_item D2C_ITEM_MARK, esi, ebx         ; pending, like the client's own path
         stdcall get_stat, esi, STAT_QUANTITY
         mov     [m_tpu_q0], eax
         mov     eax, [esi+UNIT_ID]

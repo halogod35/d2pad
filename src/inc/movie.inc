@@ -38,17 +38,30 @@
 ; movie_install: worker, once. Sets mv_state (logged by movie_log_install).
 movie_install:
         push    ebx esi
-        invoke  GetModuleHandleA, sz_d2gfx
+        gm_module sz_d2gfx
         mov     [mv_state], MVS_NOMODULE
         test    eax, eax
         jz      .ret
-        invoke  GetProcAddress, eax, ORD_GFX_PLAYMOVIE
+        gm_func eax, ORD_GFX_PLAYMOVIE
         mov     [mv_state], MVS_NOEXPORT
         test    eax, eax
         jz      .ret
         mov     esi, eax
         mov     [mv_func], esi
         mov     [mv_state], MVS_BADBYTES
+if PATCH_ONE_EXE
+        ; 1.14d 4F5D90: push ebp / mov ebp,esp / mov eax,[imm32] (8 bytes, replaced:
+        ; jmp + 3 nops) / test eax,eax. No branch into the first 8 bytes.
+        cmp     dword [esi], 0A1EC8B55h
+        jne     .ret
+        cmp     word [esi+8], 0C085h
+        jne     .ret
+        mov     eax, [esi+4]
+        mov     [mv_gaddr], eax                 ; the replayed load's address
+        lea     eax, [esi+8]
+        mov     [mv_resume], eax
+        invoke  VirtualProtect, esi, 8, PAGE_EXECUTE_READWRITE, mv_oldprot
+else
         cmp     byte [esi], 0A1h                ; mov eax,[imm32]
         jne     .ret
         cmp     word [esi+5], 0C085h            ; test eax,eax
@@ -58,6 +71,7 @@ movie_install:
         lea     eax, [esi+5]
         mov     [mv_resume], eax
         invoke  VirtualProtect, esi, 5, PAGE_EXECUTE_READWRITE, mv_oldprot
+end if
         mov     [mv_state], MVS_VPFAIL
         test    eax, eax
         jz      .ret
@@ -66,8 +80,15 @@ movie_install:
         sub     eax, 5
         mov     [esi+1], eax                    ; nobody runs this yet (no window,
         mov     byte [esi], 0E9h                ;  no movie before the worker starts)
+if PATCH_ONE_EXE
+        mov     byte [esi+5], 90h
+        mov     word [esi+6], 9090h
+        invoke  VirtualProtect, esi, 8, [mv_oldprot], mv_oldprot
+        invoke  FlushInstructionCache, -1, esi, 8
+else
         invoke  VirtualProtect, esi, 5, [mv_oldprot], mv_oldprot
         invoke  FlushInstructionCache, -1, esi, 5
+end if
         mov     [mv_state], MVS_OK
   .ret: pop     esi ebx
         ret
@@ -123,7 +144,11 @@ movie_over:
         mov     [m_prev_buttons], eax
         mov     [mn_prev], eax
         ret
-movie_tramp:                                    ; the original first instruction, then +5
+movie_tramp:                                    ; the original first instruction(s), then +5
+if PATCH_ONE_EXE                                ; (1.14d: the 3 replaced ones, then +8)
+        push    ebp
+        mov     ebp, esp
+end if
         mov     eax, [mv_gaddr]
         mov     eax, [eax]
         jmp     [mv_resume]

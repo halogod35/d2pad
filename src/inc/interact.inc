@@ -422,7 +422,7 @@ it_check:
         call    npc_skip_log
         jmp     .no
   .sel: lea     eax, [ebp+D2C_UNITTESTSELECT]
-        stdcall eax, esi, 0, 0, 0
+        gc_uts  eax, esi, 0, 0, 0
         test    eax, eax
         jz      .no
         mov     ecx, esi
@@ -606,7 +606,7 @@ npc_skip_log:
         mov     [m_npcskip+ecx*4], eax
         mov     eax, [m_base]
         add     eax, D2C_UNITTESTSELECT
-        stdcall eax, esi, 0, 0, 0
+        gc_uts  eax, esi, 0, 0, 0
         mov     edi, eax
         mov     eax, [esi+UNIT_DATA]
         mov     eax, [eax+MONDATA_TXT]
@@ -624,8 +624,8 @@ proc world_to_view uses ebx, wx, wy
         mov     ebx, [m_base]
         cmp     [pMapToAbsScreen], 0
         jne     @f
-        invoke  GetModuleHandleA, sz_d2common
-        invoke  GetProcAddress, eax, ORD_MAPTOABSSCREEN
+        gm_module sz_d2common
+        gm_func eax, ORD_MAPTOABSSCREEN
         mov     [pMapToAbsScreen], eax
         test    eax, eax
         jz      .fail
@@ -697,7 +697,15 @@ unit_hover_point:
         add     eax, [m_hp_ox]
         add     ecx, [m_hp_oy]
         lea     edx, [edx+D2C_UNITTESTSELECT]
+if PATCH_ONE_EXE                                ; 1.14d: ecx unit, edx x, stack y, 1
+        push    1
+        push    ecx
+        mov     ecx, esi
+        xchg    eax, edx
+        call    eax
+else
         stdcall edx, esi, eax, ecx, 1
+end if
         test    eax, eax
         jnz     .hit
   .next:
@@ -1687,10 +1695,10 @@ unit_name:
         jz      .ret
         cmp     [pGetLocaleText], 0
         jne     @f
-        invoke  GetModuleHandleA, sz_d2lang
+        gm_module sz_d2lang
         test    eax, eax
         jz      .none
-        invoke  GetProcAddress, eax, ORD_GETLOCALETEXT
+        gm_func eax, ORD_GETLOCALETEXT
         mov     [pGetLocaleText], eax
         test    eax, eax
         jz      .none

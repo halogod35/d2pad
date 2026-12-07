@@ -667,10 +667,10 @@ proc item_dims uses ebx, item
         mov     [m_dim_h], 1
         cmp     [pGetItemDims], 0
         jne     .have
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         test    eax, eax
         jz      .out
-        invoke  GetProcAddress, eax, ORD_GETITEMDIMS
+        gm_func eax, ORD_GETITEMDIMS
         mov     [pGetItemDims], eax
         test    eax, eax
         jz      .out
@@ -1157,13 +1157,13 @@ add_skill_icons:
         push    esi edi ebp
         cmp     [pClassSkillCount], 0
         jne     @f
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         test    eax, eax
         jz      .done
         mov     esi, eax
-        invoke  GetProcAddress, esi, ORD_CLASSSKILLCOUNT
+        gm_func esi, ORD_CLASSSKILLCOUNT
         mov     [pClassSkillCount], eax
-        invoke  GetProcAddress, esi, ORD_CLASSSKILLID
+        gm_func esi, ORD_CLASSSKILLID
         mov     [pClassSkillId], eax
         test    eax, eax
         jz      .done
@@ -1184,9 +1184,7 @@ add_skill_icons:
         test    eax, eax
         js      .n
         mov     [m_sk_id], eax
-        mov     ecx, ebx
-        add     ecx, D2C_SKILLDESC_OF
-        call    ecx                             ; eax = SkillDesc* or 0
+        gc_skilldesc ebx                        ; eax = SkillDesc* or 0
         test    eax, eax
         jz      .n
         movzx   ecx, byte [eax+SKD_PAGE]        ; page
@@ -2399,7 +2397,7 @@ dev_units:
         cmp     eax, 40*40
         ja      .n
         lea     eax, [ebp+D2C_UNITTESTSELECT]
-        stdcall eax, esi, 0, 0, 0
+        gc_uts  eax, esi, 0, 0, 0
         mov     ecx, [esi+UNIT_MODE]
         shl     ecx, 8
         or      ecx, [esi+UNIT_TYPE]
@@ -2549,15 +2547,15 @@ find_trade_npc:
 ; getters as D2Client +408C0 (#10584 record, #11012 InvRect, #10760 InvGrid).
 log_hires_data:
         push    esi edi
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         test    eax, eax
         jz      .ret
         mov     esi, eax
-        invoke  GetProcAddress, esi, ORD_INVRECORD
+        gm_func esi, ORD_INVRECORD
         mov     [pInvRecord], eax
-        invoke  GetProcAddress, esi, ORD_INVRECT
+        gm_func esi, ORD_INVRECT
         mov     [pInvRect], eax
-        invoke  GetProcAddress, esi, ORD_INVGRID
+        gm_func esi, ORD_INVGRID
         mov     [pInvGrid], eax
         test    eax, eax
         jz      .ret
@@ -2609,10 +2607,10 @@ log_hires_data:
 belt_layout:
         cmp     [pBeltBoxes], 0
         jne     .have_fn
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         test    eax, eax
         jz      .no
-        invoke  GetProcAddress, eax, ORD_BELTBOXES
+        gm_func eax, ORD_BELTBOXES
         mov     [pBeltBoxes], eax
         test    eax, eax
         jz      .no

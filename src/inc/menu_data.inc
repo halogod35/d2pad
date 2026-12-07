@@ -20,7 +20,7 @@ ne_charset      db 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-_'
 ne_cons         db 'BDGKLMNRSTVZ'
 ne_vow          db 'AEIOU'
 
-fmt_mn_enter    db 'menu: MENU MODE ON - no player unit; the pad drives the out-of-game screens (D2Win %08X)',0
+fmt_mn_enter    db 'menu: MENU MODE ON - no player unit; the pad drives the out-of-game screens (', TXT_WIN, ' %08X)',0
 fmt_mn_leave    db 'menu: menu mode off - player unit present (in game)',0
 fmt_mn_buttons  db LV,'menu: buttons pressed %04X released %04X held %04X',0
 fmt_mn_screen   db 'menu: screen #%d: %d controls, %d targets (list head %08X, modal start %08X, focus %08X)',0

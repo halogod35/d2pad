@@ -62,7 +62,7 @@ proc game_tick uses ebx esi edi
         mov     [m_prev_buttons], eax           ; (movie.inc skips it from the worker)
         mov     [mn_prev], eax
         jmp     .ret
-    @@: invoke  GetModuleHandleA, sz_d2client   ; main thread owns (un)loading: stable below
+    @@: gm_module sz_d2client                   ; main thread owns (un)loading: stable below
         mov     [g_d2client], eax
         test    eax, eax
         jz      .noplayer
@@ -81,17 +81,31 @@ proc game_tick uses ebx esi edi
         jne     .badver
         cmp     edx, D2CLIENT_IMAGESIZE
         jne     .badver
-        invoke  GetModuleHandleA, sz_d2common   ; imported by D2Client: loaded with it
+        gm_module sz_d2common                   ; imported by D2Client: loaded with it
         stdcall pe_ident, eax
         cmp     eax, D2COMMON_TIMESTAMP
         jne     .badver
         cmp     edx, D2COMMON_IMAGESIZE
         jne     .badver
+if PATCH_ONE_EXE
+        ; 1.14d: ClickMap 462D00 '55 8B EC 83 EC 24 56 8B F1 B9 09 00 00 00' (GetUIVar(9)
+        ; = Esc menu) and +23h 'cmp dword [busy],0'; GetPlayerUnit 'mov eax,[PlayerUnit]'
+        cmp     dword [ebx+D2C_CLICKMAP], 83EC8B55h
+        jne     .badver
+        cmp     dword [ebx+D2C_CLICKMAP+9], 9B9h
+        jne     .badver
+        cmp     word [ebx+D2C_CLICKMAP+23h], 3D83h
+        jne     .badver
+        lea     eax, [ebx+D2C_CLICKMAP_BUSY]
+        cmp     [ebx+D2C_CLICKMAP+25h], eax
+        jne     .badver
+else
         lea     eax, [ebx+D2C_UI_ESCMENU]
         cmp     byte [ebx+D2C_CLICKMAP], 0A1h
         jne     .badver
         cmp     [ebx+D2C_CLICKMAP+1], eax
         jne     .badver
+end if
         lea     eax, [ebx+D2C_PLAYERUNIT]
         cmp     byte [ebx+D2C_GETPLAYERUNIT], 0A1h
         jne     .badver
@@ -706,8 +720,8 @@ read_player_info:
         cmp     [pIsTownByRoom], 0
         jne     @f
         push    eax
-        invoke  GetModuleHandleA, sz_d2common
-        invoke  GetProcAddress, eax, ORD_ISTOWNBYROOM
+        gm_module sz_d2common
+        gm_func eax, ORD_ISTOWNBYROOM
         mov     [pIsTownByRoom], eax
         pop     eax
         cmp     [pIsTownByRoom], 0
@@ -742,10 +756,10 @@ read_player_info:
 proc get_stat unit, stat
         cmp     [pGetUnitStat], 0
         jne     .have
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         test    eax, eax
         jz      .zero
-        invoke  GetProcAddress, eax, ORD_GETUNITSTAT
+        gm_func eax, ORD_GETUNITSTAT
         mov     [pGetUnitStat], eax
         test    eax, eax
         jz      .zero
@@ -1506,7 +1520,7 @@ cast_stop:
 ; SkillsTxt = [sgptDataTables]+B98, count +BA0, 0x23C per record (D2Client +17F0).
 proc skill_flags id
         mov     ecx, [m_base]
-        mov     ecx, [ecx+D2C_IAT_DATATABLES]   ; -> D2Common's sgptDataTables variable
+        gm_dtvar ecx                            ; -> D2Common's sgptDataTables variable
         test    ecx, ecx
         jz      .zero
         mov     ecx, [ecx]
@@ -1530,7 +1544,7 @@ endp
 ; 2 rng, 3 both, 4 loc; D2MOO layout, verified in game), or -1 if unknown.
 proc skill_range id
         mov     ecx, [m_base]
-        mov     ecx, [ecx+D2C_IAT_DATATABLES]
+        gm_dtvar ecx
         test    ecx, ecx
         jz      .unk
         mov     ecx, [ecx]
@@ -1629,7 +1643,7 @@ ranged_weapon:
 proc item_type_code item
         stdcall [pGetItemType], [item]
         mov     ecx, [m_base]
-        mov     ecx, [ecx+D2C_IAT_DATATABLES]
+        gm_dtvar ecx
         test    ecx, ecx
         jz      .no
         mov     ecx, [ecx]
@@ -2223,7 +2237,7 @@ check_unit:
         je      .no
         mov     [m_cu_why], sz_why_select
         lea     eax, [ebp+D2C_UNITTESTSELECT]
-        stdcall eax, esi, 0, 0, 0
+        gc_uts  eax, esi, 0, 0, 0
         test    eax, eax
         jz      .no
         ; distance
@@ -2728,10 +2742,10 @@ proc click_world uses ebx esi edi, type, wx, wy, flags, unit
         jne     .busy
         cmp     [pMapToAbsScreen], 0
         jne     @f
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         test    eax, eax
         jz      .fail
-        invoke  GetProcAddress, eax, ORD_MAPTOABSSCREEN
+        gm_func eax, ORD_MAPTOABSSCREEN
         mov     [pMapToAbsScreen], eax
         test    eax, eax
         jz      .fail
@@ -2756,7 +2770,7 @@ proc click_world uses ebx esi edi, type, wx, wy, flags, unit
         mov     [ebx+D2C_SEL_FLAG_A], eax       ; no hovered unit: plain ground click
         mov     [ebx+D2C_SEL_FLAG_B], eax
         lea     eax, [ebx+D2C_CLICKMAP]
-        stdcall eax, [type], [wx], [wy], [flags]
+        gc_clickmap eax, [type], [wx], [wy], [flags]
         jmp     .after
   .unit:
         push    dword [ebx+D2C_SEL_FLAG_A] dword [ebx+D2C_SEL_FLAG_B] dword [ebx+D2C_HOVER_ID] dword [ebx+D2C_HOVER_TYPE]
@@ -2767,7 +2781,7 @@ proc click_world uses ebx esi edi, type, wx, wy, flags, unit
         mov     eax, [ecx+UNIT_TYPE]
         mov     [ebx+D2C_HOVER_TYPE], eax
         lea     eax, [ebx+D2C_CLICKMAP]
-        stdcall eax, [type], [wx], [wy], [flags]
+        gc_clickmap eax, [type], [wx], [wy], [flags]
         pop     dword [ebx+D2C_HOVER_TYPE] dword [ebx+D2C_HOVER_ID] dword [ebx+D2C_SEL_FLAG_B] dword [ebx+D2C_SEL_FLAG_A]
   .after:
         mov     [ebx+D2C_MOUSEX], esi

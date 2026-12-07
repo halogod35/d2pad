@@ -9,6 +9,9 @@ pc_gv_ls      dd 0
 pc_bad_mod    dd 0              ; -> the first pc_mods entry that did not match
 pc_bad_ts     dd 0              ; ... its PE TimeDateStamp / SizeOfImage in memory
 pc_bad_img    dd 0              ;     (0 / 0 = not loaded)
+if PATCH_ONE_EXE
+pc_exe        dd 0              ; 1.14d: Game.exe base once its identity matched (gm_module)
+end if
 
 ; expected modules: dd TimeDateStamp, SizeOfImage, db name[16] (from the patch file)
 PMOD_SIZE = 24
@@ -38,7 +41,7 @@ fmt_pc_forced db 'patch: D2PAD_PATCH_CHECK=0 - the game does NOT match this buil
 end if
 
 fmt_pc_game   db 'patch: this build is for %s; Game.exe file version %u.%u.%u.%u = %s',0
-fmt_pc_ok     db 'patch: the loaded game DLLs match this build (PE timestamp + image size) - d2pad active',0
+fmt_pc_ok     db 'patch: ', TXT_PC_MODS, ' this build (PE timestamp + image size) - d2pad active',0
 fmt_pc_warn   db 'patch: WARNING: Game.exe is not the ', PATCH_NAME, ' Game.exe, but the game DLLs are - d2pad stays active',0
 fmt_pc_mod    db 'patch: %s: PE timestamp %08X, image size %08X; this build expects %08X, %08X (0 = not loaded)',0
 fmt_pc_off    db 'd2pad: this build is for ', PATCH_NAME, ', the game is %s - d2pad disabled (no hooks, no pad input); install the matching build. The game runs normally.',0

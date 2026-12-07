@@ -29,7 +29,7 @@ menu_tick:
         mov     eax, [d2win_base]
         test    eax, eax
         jnz     @f
-        invoke  GetModuleHandleA, sz_d2win
+        gm_module sz_d2win
         mov     [d2win_base], eax
         test    eax, eax
         jz      .out
@@ -95,7 +95,7 @@ menu_build:
         jnz     @f
         mov     esi, [ebx+D2W_FIRSTCTL]
     @@: mov     [mn_head], esi
-        mov     eax, [ebx+D2W_IAT_BITMASKS]     ; -> Fog gdwBitMasks
+        gm_bitmasks eax, ebx                    ; -> Fog gdwBitMasks
         mov     ecx, [eax]
         mov     [mn_m0], ecx
         mov     ecx, [eax+8]

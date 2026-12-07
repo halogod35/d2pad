@@ -55,6 +55,18 @@ MOD_D2GFX           equ 'D2gfx.dll'
 MOD_D2WIN           equ 'D2Win.dll'
 MOD_D2LANG          equ 'D2Lang.dll'
 
+; image layout: 0 = one DLL per game module (D2Client, D2Common, D2Win, D2gfx, D2Lang);
+;   module bases come from GetModuleHandleA(MOD_*), functions from GetProcAddress(ORD_*),
+;   the hooks and calls use the 1.13 byte shapes / calling conventions (src/inc/gamecall.inc).
+; 1 = everything in the process exe (1.14d): every 'module base' is GetModuleHandleA(NULL),
+;   every D2C_/D2W_ value is an RVA in the exe, ORD_* are RVAs too, and gamecall.inc uses
+;   the 1.14d call shapes. Only src/inc/gamecall.inc and a few marked spots test it.
+PATCH_ONE_EXE       = 0
+TXT_CLIENT          equ 'D2Client'  ; how log lines name the module the D2C_ RVAs are relative to
+TXT_BADVER          equ 'D2Client / D2Common' ; what the per-base identity check compares (log)
+TXT_PC_MODS         equ 'the loaded game DLLs match' ; start-up check result (log)
+TXT_WIN             equ 'D2Win'      ; module of the game's window procedures (log)
+
 ; ===========================================================================
 ; D2Client.dll (1.13c preferred base 6FAB0000; d2pad only uses base + RVA)
 ; ===========================================================================

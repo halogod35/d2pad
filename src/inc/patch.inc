@@ -76,7 +76,11 @@ patch_identify:
   .m:   cmp     esi, pc_mods_end
         jae     .ok
         lea     edi, [esi+8]                    ; name
+if PATCH_ONE_EXE
+        invoke  GetModuleHandleA, 0             ; 1.14d: the one entry is the process exe
+else
         invoke  GetModuleHandleA, edi
+end if
         stdcall pe_ident, eax
         cmp     eax, [esi]
         jne     .bad
@@ -98,6 +102,10 @@ if DEV
 end if
         jmp     .ret
   .ok:  mov     [patch_ok], 1
+if PATCH_ONE_EXE                                ; 1.14d: the game modules are this exe
+        invoke  GetModuleHandleA, 0
+        mov     [pc_exe], eax
+end if
   .ret: pop     edi esi ebx
         ret
 

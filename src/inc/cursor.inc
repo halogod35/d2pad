@@ -49,6 +49,26 @@ cursor_install:
         jne     .bad
         jmp     .done
   .orig:
+if PATCH_ONE_EXE
+        ; 1.14d 4684C0: push ebp / mov ebp,esp / sub esp,4Ch (6 bytes, replaced) then
+        ; cmp dword [CURSOR_ON],0 (checked, not replaced). No branch into the first 6.
+        cmp     dword [esi], 83EC8B55h
+        jne     .bad
+        cmp     word [esi+4], D2C_DRAWCURSOR_FRAME*100h + 0ECh
+        jne     .bad
+        cmp     word [esi+6], 3D83h
+        jne     .bad
+        lea     eax, [ebx+D2C_CURSOR_ON]
+        cmp     [esi+8], eax
+        jne     .bad
+        invoke  VirtualProtect, esi, 8, PAGE_EXECUTE_READWRITE, cur_oldprot
+        test    eax, eax
+        jz      .vpfail
+        mov     eax, cursor_draw_hook
+        sub     eax, esi
+        sub     eax, 5
+        mov     word [esi+4], 9000h             ; rel32 byte 3 placeholder + 1 nop
+else
         cmp     byte [esi], 0A1h                ; mov eax,[base+11C4F0]
         jne     .bad
         lea     eax, [ebx+D2C_CURSOR_ON]
@@ -65,6 +85,7 @@ cursor_install:
         sub     eax, esi
         sub     eax, 5
         mov     dword [esi+4], 90909000h        ; rel32 byte 3 placeholder + 3 nops
+end if
         mov     byte [esi+1], al                ; (no other thread runs this code:
         shr     eax, 8                          ;  we are on the main thread, which is
         mov     byte [esi+2], al                ;  the only thread that draws)
@@ -78,7 +99,11 @@ cursor_install:
   .done:
         lea     eax, [ebx+D2C_CURSOR_ON]
         mov     [cur_flagptr], eax
+if PATCH_ONE_EXE
+        lea     eax, [esi+6]
+else
         lea     eax, [esi+8]
+end if
         mov     [cur_resume], eax
         mov     [cur_patched], 1
         stdcall ev, fmt_ev_cur_patch, esi, cursor_draw_hook, [cur_resume], 0, 0, 0
@@ -98,10 +123,17 @@ cursor_install:
 cursor_draw_hook:
         cmp     [m_cur_hide], 0
         jne     .skip
+if PATCH_ONE_EXE
+        push    ebp                             ; replayed: the 1.14d prologue
+        mov     ebp, esp
+        sub     esp, D2C_DRAWCURSOR_FRAME
+        jmp     [cur_resume]                    ; -> +6 (cmp dword [CURSOR_ON],0 ...)
+else
         mov     eax, [cur_flagptr]              ; replayed: mov eax,[base+11C4F0]
         mov     eax, [eax]
         sub     esp, D2C_DRAWCURSOR_FRAME       ; replayed: sub esp,4Ch
         jmp     [cur_resume]                    ; -> +16A98 (test eax,eax ...)
+end if
   .skip:
         inc     [g_cur_skips]
         ret

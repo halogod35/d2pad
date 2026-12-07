@@ -360,7 +360,7 @@ end if
         jb      .input
         mov     eax, [now]
         mov     [last_d2c_poll], eax
-        invoke  GetModuleHandleA, sz_d2client
+        gm_module sz_d2client
         cmp     eax, [seen_d2c]
         je      .input
         mov     [seen_d2c], eax
@@ -497,10 +497,10 @@ ensure_subclass:
         jne     .ret
         cmp     [pGetHwnd], 0
         jne     .have
-        invoke  GetModuleHandleA, sz_d2gfx
+        gm_module sz_d2gfx
         test    eax, eax
         jz      .ret
-        invoke  GetProcAddress, eax, ORD_GFX_GETHWND
+        gm_func eax, ORD_GFX_GETHWND
         test    eax, eax
         jz      .ret
         mov     [pGetHwnd], eax
@@ -1081,18 +1081,18 @@ sz_orig_missing db 'MISSING - ijl exports return errors',0
 fmt_stamp     db '%04u-%02u-%02u %02u:%02u:%02u.%03u  ',0
 fmt_loaded    db '%s loaded (module %08X, log %s)',0
 fmt_orig      db 'ijl11o.dll at %08X: %s',0
-fmt_movie_hook_ok   db 'movie: hooked D2gfx #'
-                    dbdec5 ORD_GFX_PLAYMOVIE
+fmt_movie_hook_ok   db 'movie: hooked '
+                    db_moviefn
                     db ' PlayMovie at %08X (start / end logged; A, B or Start skips a playing movie)',0
-fmt_movie_hook_nomod db 'movie: D2gfx.dll not loaded - no movie hook (%08X)',0
-fmt_movie_hook_noexp db 'movie: D2gfx #'
-                    dbdec5 ORD_GFX_PLAYMOVIE
+fmt_movie_hook_nomod db 'movie: ', MOD_D2GFX, ' not loaded - no movie hook (%08X)',0
+fmt_movie_hook_noexp db 'movie: '
+                    db_moviefn
                     db ' not found - no movie hook (%08X)',0
-fmt_movie_hook_bad  db 'movie: D2gfx #'
-                    dbdec5 ORD_GFX_PLAYMOVIE
+fmt_movie_hook_bad  db 'movie: '
+                    db_moviefn
                     db ' at %08X has unexpected bytes (not ', PATCH_NAME, '?) - not hooked, movies cannot be skipped with the pad',0
-fmt_movie_hook_vp   db 'movie: VirtualProtect failed on D2gfx #'
-                    dbdec5 ORD_GFX_PLAYMOVIE
+fmt_movie_hook_vp   db 'movie: VirtualProtect failed on '
+                    db_moviefn
                     db ' at %08X - not hooked',0
 mv_state_fmt  dd fmt_movie_hook_nomod, fmt_movie_hook_noexp, fmt_movie_hook_bad, fmt_movie_hook_vp, fmt_movie_hook_ok
 fmt_ev_movie_start db 'movie: start %s (flags %u)',0
@@ -1145,11 +1145,11 @@ if DEV                                  ; dev build only
 sz_t_set      db 'SET',0
 sz_op8        db 'set dev var (n, value)',0
 end if
-fmt_ev_cur_off   db 'cursor: hiding is OFF (d2pad.ini [Features] hide_cursor = 0) - D2Client draw code not patched',0
-fmt_ev_cur_patch db 'cursor: draw patch installed at %08X (D2Client+'
+fmt_ev_cur_off   db 'cursor: hiding is OFF (d2pad.ini [Features] hide_cursor = 0) - ', TXT_CLIENT, ' draw code not patched',0
+fmt_ev_cur_patch db 'cursor: draw patch installed at %08X (', TXT_CLIENT, '+'
                  dbhex D2C_DRAWCURSOR, 5
                  db ' DrawCursor) -> hook %08X, resumes at %08X',0
-fmt_ev_cur_bad   db 'cursor: D2Client+'
+fmt_ev_cur_bad   db 'cursor: ', TXT_CLIENT, '+'
                  dbhex D2C_DRAWCURSOR, 5
                  db ' at %08X does not hold the expected bytes (%08X %08X) - NOT patched, the cursor stays visible',0
 fmt_ev_cur_hidden db LV,'cursor: game cursor HIDDEN (world mode or the NPC menu alone, the pad is the last input; %u draws skipped so far)',0
@@ -1165,8 +1165,8 @@ sz_cr_nopad   db 'the pad has not been used yet',0
 sz_cr_mouse   db 'the real mouse moved after the last pad input',0
 cur_reason_names dd sz_cr_hidden, sz_cr_off, sz_cr_ui, sz_cr_item, sz_cr_nopad, sz_cr_mouse
 fmt_cfg2      db 'combat: cast hold re-issue every %u ms, auto-target range %u subtiles, cone +-%u deg, a locked target is kept out to x%u.%02u (dist2 %u)',0
-fmt_d2client  db 'D2Client.dll at %08X',0
-fmt_d2client_gone db 'D2Client.dll unloaded',0
+fmt_d2client  db MOD_D2CLIENT, ' at %08X',0
+fmt_d2client_gone db MOD_D2CLIENT, ' unloaded',0
 fmt_subclass  db 'game window %08X subclassed (previous WndProc %08X); game calls run on the main thread',0
 fmt_watch     db 'worker: watching game thread %u (DLL loaded on thread %u, handle %08X): d2pad stops when it ends or the window is destroyed',0
 fmt_worker_term db 'worker: the game window thread %u has ended (exit code %u) but the process is still running %u ms later - ending the process (TerminateProcess)',0
@@ -1176,8 +1176,8 @@ sz_quit_destroy db 'game window destroyed (WM_DESTROY/WM_NCDESTROY)',0
 sz_quit_nowin   db 'game window no longer exists',0
 sz_quit_thread  db 'game main thread has ended',0
 fmt_subclass_fail db 'game window %08X: SetWindowLongA(GWL_WNDPROC) failed, error %u - movement disabled',0
-fmt_badver    db 'D2Client at %08X does not match ', PATCH_NAME, ' (D2Client / D2Common PE timestamp + image size, code signatures) - movement disabled',0
-fmt_player_in db 'player unit %08X id %u (in game, D2Client %08X)',0
+fmt_badver    db TXT_CLIENT, ' at %08X does not match ', PATCH_NAME, ' (', TXT_BADVER, ' PE timestamp + image size, code signatures) - movement disabled',0
+fmt_player_in db 'player unit %08X id %u (in game, ', TXT_CLIENT, ' %08X)',0
 fmt_player_out db 'player unit NULL (left game)',0
 fmt_pos       db LV,'pos x=%u y=%u | stick=(%d,%d) clicks=%u starts=%u stops=%u busy=%u last target=(%d,%d) screen=(%d,%d) ticks=%u dirErr=%dmrad | area %u ui 0x%02X',0
 fmt_state2    db LV,'state: hp %u/%u mana %u | left skill %d, right skill %d | town %u standstill %u showitems %u | gold %u',0
@@ -1429,7 +1429,7 @@ sz_cast         db 'skill cast',0
 sz_walk         db 'stick walk',0
 sz_d2pad_file   db 'd2pad',0
 fmt_ev_targets  db LV,'ui: %u targets (%u free cells, %u items, %u body slots, %u fixed)',0
-fmt_ev_layout   db LV,'ui: grid %u at D2Client+%05X: cols|rows<<8 %04X left %d top %d cellw|cellh<<8 %04X',0
+fmt_ev_layout   db LV,'ui: grid %u at ', TXT_CLIENT, '+%05X: cols|rows<<8 %04X left %d top %d cellw|cellh<<8 %04X',0
 fmt_ev_comp     db LV,'ui: body slot group %u index %u: l %d r %d t %d b %d',0
 fmt_ev_rect     db LV,'ui: panel rect (UI slot 0x%02X): l %d r %d t %d b %d',0
 fmt_ev_tdump    db LV,'ui:   t%u label %08X rect (%d,%d)-(%d,%d)',0
@@ -1457,8 +1457,8 @@ fmt_ev_qt_done  db LV,'ui: quick-transfer done: item %08X now in grid %u col %u 
 sz_qt_pick      db 'item did not reach the cursor',0
 sz_qt_gone      db 'destination grid closed',0
 sz_qt_place     db 'item still on the cursor - B returns it',0
-fmt_ev_snap     db LV,'dev: snapshot %u of D2Client .data taken',0
-fmt_ev_diff     db LV,'dev: diff D2Client+%05X: %u / %u / %u',0
+fmt_ev_snap     db LV,'dev: snapshot %u of ', TXT_CLIENT, ' .data taken',0
+fmt_ev_diff     db LV,'dev: diff ', TXT_CLIENT, '+%05X: %u / %u / %u',0
 fmt_ev_diffend  db LV,'dev: diff done, %u candidates',0
 sz_g0  db '-',0
 sz_g1  db 'inventory',0

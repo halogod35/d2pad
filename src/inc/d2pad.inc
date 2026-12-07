@@ -21,8 +21,9 @@ LV = 1                          ; first byte of a log format: VERBOSE-only line 
 match =PATCH, PATCH { PATCH equ 113c }
 match =113c, PATCH { include '../patch/113c.inc' }
 match =113d, PATCH { include '../patch/113d.inc' }
+match =114d, PATCH { include '../patch/114d.inc' }
 if ~ defined PATCH_FILE_OK
-        display 'd2pad: unknown PATCH (use 113c or 113d; see src/patch/)', 13, 10
+        display 'd2pad: unknown PATCH (use 113c, 113d or 114d; see src/patch/)', 13, 10
         err
 end if
 ; patch values inside log strings, as text (same bytes as typed for 1.13c):
@@ -36,6 +37,7 @@ macro dbhex v, n {
     end if
   end repeat }
 macro dbdec5 v { db '0'+(v/10000) mod 10, '0'+(v/1000) mod 10, '0'+(v/100) mod 10, '0'+(v/10) mod 10, '0'+v mod 10 }
+include 'gamecall.inc'           ; module bases, function addresses, patch-dependent call shapes
 ; layout assumptions hard-coded in the instructions (see the patch file)
 if CMDT_SIZE <> 12 | UNIT_HASH_BUCKETS <> 128
         display 'd2pad: run_cmd (*3*4) / the unit hash walks (shl 9, and 7Fh, +200h) need updating for this patch', 13, 10

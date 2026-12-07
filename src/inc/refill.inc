@@ -104,19 +104,19 @@ rf_resolve:
         cmp     [pGetItemType], 0
         jne     .ok
         push    esi
-        invoke  GetModuleHandleA, sz_d2common
+        gm_module sz_d2common
         mov     esi, eax
         test    eax, eax
         jz      .no
-        invoke  GetProcAddress, esi, ORD_ITEMBELTABLE
+        gm_func esi, ORD_ITEMBELTABLE
         mov     [pItemBeltable], eax
-        invoke  GetProcAddress, esi, ORD_ITEMPAGE
+        gm_func esi, ORD_ITEMPAGE
         mov     [pItemPage], eax
         cmp     [pItemBeltable], 0
         je      .no
         test    eax, eax
         jz      .no
-        invoke  GetProcAddress, esi, ORD_GETITEMTYPE
+        gm_func esi, ORD_GETITEMTYPE
         mov     [pGetItemType], eax
         test    eax, eax
         jz      .no
@@ -203,7 +203,7 @@ proc rf_is_potion uses ebx, item
         jz      .no
         stdcall [pGetItemType], [item]
         mov     ecx, [m_base]
-        mov     ecx, [ecx+D2C_IAT_DATATABLES]
+        gm_dtvar ecx
         test    ecx, ecx
         jz      .no
         mov     ecx, [ecx]
@@ -556,9 +556,7 @@ rf_gate_check:
 proc rf_send uses ebx esi edi, item, col, txt
         mov     esi, [item]
         mov     ebx, [m_base]
-        mov     eax, esi
-        lea     ecx, [ebx+D2C_ITEM_BUSY]
-        call    ecx                             ; a click on it is still pending: next tick
+        gc_item D2C_ITEM_BUSY, esi, ebx         ; a click on it is still pending: next tick
         test    eax, eax
         jnz     .ret
         mov     edi, [col]
@@ -572,6 +570,19 @@ proc rf_send uses ebx esi edi, item, col, txt
         je      @f
         stdcall ev, fmt_rf_class, edi, [txt], [rf_pick_class], 0, 0, 0
     @@:
+if PATCH_ONE_EXE                                ; 1.14d 478680: cl id, edx dword
+        mov     edx, [esi+UNIT_ID]              ; packet 63h [item id]
+        mov     cl, PKT_ITEM_TO_BELT
+        lea     eax, [ebx+D2C_SEND_BYTE_DWORD]
+        call    eax
+        lea     eax, [ebx+D2C_PLAYSOUND]        ; sound 0EBh (1.14d 4B9A00: ecx id, edx
+        push    0                               ;  + 3 stack args, all 0)
+        push    0
+        push    0
+        xor     edx, edx
+        mov     ecx, SND_ITEM_TO_BELT
+        call    eax
+else
         mov     ecx, [esi+UNIT_ID]              ; packet 63h [item id]
         mov     al, PKT_ITEM_TO_BELT
         lea     edx, [ebx+D2C_SEND_BYTE_DWORD]
@@ -585,9 +596,8 @@ proc rf_send uses ebx esi edi, item, col, txt
         mov     ebx, SND_ITEM_TO_BELT
         call    eax
         pop     ebx
-        mov     eax, esi                        ; mark pending (state 36h)
-        lea     ecx, [ebx+D2C_ITEM_MARK]
-        call    ecx
+end if
+        gc_item D2C_ITEM_MARK, esi, ebx         ; mark pending (state 36h)
         mov     eax, [m_now]
         mov     [rf_last_send], eax
         mov     [rf_pend_t], eax
