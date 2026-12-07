@@ -9,10 +9,12 @@ One build supports one game patch. Supported: Diablo II LoD **1.13c** and **1.13
 | File | Holds |
 |---|---|
 | `src/ijl11.asm` | PE/exports (6 forwarding thunks to `ijl11o.dll` with error fallbacks), `DllMain`, the worker thread (XInput poll, D2Client poll, subclass, tick post), `logf` (levels, rotation), event ring drain, `.data`, imports |
-| `src/inc/d2pad.inc` | Patch-independent constants: build mode and version, timings, game enums (UI slots, hotkey commands, stat ids, packet ids), the UI whitelist, action and button ids. Includes the patch file. |
-| `src/patch/<patch>.inc` | Everything that depends on the game patch: module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets (`113c.inc`, `113d.inc`, `114d.inc`) |
-| `src/inc/gamecall.inc` | How d2pad reaches the game for the patch family: module bases, function addresses (ordinal or RVA), and the calls whose calling convention differs in 1.14d |
-| `src/inc/patch.inc`, `patch_data.inc` | The runtime patch check (start-up and per D2Client base) |
+| `src/inc/d2pad.inc` | Patch-independent constants: build mode and version, timings, game enums (UI slots, hotkey commands, stat ids, packet ids), the UI whitelist, action and button ids. Includes the patch table. |
+| `src/patch/<patch>.inc` | Everything that depends on the game patch: module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets (`113c.inc`, `113d.inc`, `114d.inc`). The single source of truth for patch values. |
+| `src/inc/patch_tab.inc` | **Generated** from the patch files by `scripts/gen_patchtab.py` (committed): the constants common to all patches, the patch-value ids, the log text escapes, one table row per patch |
+| `src/inc/patchval.inc` | The `pv` / `pval` / `dbhex` macros, the patch-value sentinels, the `.d2pt` table section |
+| `src/inc/gamecall.inc` | How d2pad reaches the game in each module model: module bases, function addresses (ordinal or RVA), and the calls whose calling convention differs in 1.14d (a runtime branch each) |
+| `src/inc/patch.inc`, `patch_data.inc` | Identifying the running patch, selecting its row, writing its values over the patch-value sites (`pt_apply`); the per-D2Client-base check |
 | `src/inc/game.inc` | The main-thread tick `game_tick`, signature check, area tracking, failsafe, IAT hooks, `vkey`, `run_cmd`, the binding dispatcher, casts, auto-target, target lock, run approach, stick walking, `click_world` |
 | `src/inc/ui.inc` | UI mode: panel whitelist, target lists built from game data (grids, body slots, belt, stat buttons, skill icons, fixed buttons), snap navigation, free cursor, clicks, tabs, quick transfer, shop pacing, the shop's Yes/No prompt, Esc/NPC menu keys |
 | `src/inc/interact.inc` | Highlight + A interact (including the own corpse), combat priority, item-label navigation (LB + right stick), stick pause, cursor parking |
@@ -38,7 +40,7 @@ Under Wine/Proton this needs no `WINEDLLOVERRIDES`: Wine only prefers its builti
 
 The worker:
 
-0. checks that the game is the patch this build was made for (see [Game patches](#game-patches)); if not, it logs why and ends here, before it touches the game;
+0. identifies the game patch (see [Game patches](#game-patches)) and sets that patch's values in d2pad's own code; if the game is none of the supported patches it logs why and ends here, before it touches the game;
 1. opens the log and reads `d2pad.ini` (dev builds also read `D2PAD_*` environment overrides);
 2. loads XInput (`xinput1_4` → `xinput1_3` → `xinput9_1_0`) and polls pad 0 every ~16 ms; LT and RT are folded into the button mask as extra bits above a threshold;
 3. polls for `D2Client.dll` (it is loaded only when a game is entered) and finds the game window through D2gfx `#10048`;
@@ -123,29 +125,59 @@ A player who dies leaves a **corpse unit**: unit type 0 (player), mode `11h` (de
 
 ## Game patches
 
-One source tree, **one DLL per game patch**. `src/inc/d2pad.inc` includes `src/patch/<PATCH>.inc`, chosen at build time (`fasm -d PATCH=113c`, `sh scripts/build.sh --patch 113c`, default 113c). The patch file holds every value that can change between patches: the module identity, D2Client / D2Win RVAs, IAT slots, D2gfx / D2Common / D2Lang ordinals, the bytes the hooks expect, sgptDataTables offsets, `.txt` record layouts and the game structures (UnitAny, Path, controls, item labels ...). Structure offsets believed identical in 1.13c, 1.13d and 1.14d are marked `[same]` there. What the game defines in its data files or protocol (stat ids, items.txt rows, packet ids) and the engine's enums (UI slots, hotkey command ids, unit modes, ClickMap click types) are the same in all three and stay in `d2pad.inc`. Two layout assumptions are coded into instructions (the command-table stride `*3*4` and the 128-bucket unit hash walk); `d2pad.inc` asserts them against the patch file.
+**One DLL for every supported patch** (1.13c, 1.13d, 1.14d). The patch files `src/patch/<patch>.inc` hold every value that can change between patches: the module identity, D2Client / D2Win RVAs, IAT slots, D2gfx / D2Common / D2Lang ordinals, the bytes the hooks expect, sgptDataTables offsets, `.txt` record layouts and the game structures (UnitAny, Path, controls, item labels ...). What the game defines in its data files or protocol (stat ids, items.txt rows, packet ids) and the engine's enums (UI slots, hotkey command ids, unit modes, ClickMap click types) are the same in all three and stay in `d2pad.inc`. Two layout assumptions are coded into instructions (the command-table stride `*3*4` and the 128-bucket unit hash walk); `d2pad.inc` asserts them.
 
-**Runtime check.** Before anything else the worker (`patch_identify`, `src/inc/patch.inc`) compares the PE `TimeDateStamp` and `SizeOfImage` of the game DLLs already mapped when d2pad loads (Game.exe imports D2Win and D2gfx; D2Win imports D2Lang and ijl11) with the patch file, and reads Game.exe's `VS_FIXEDFILEINFO` file version through the kernel32 resource calls. The DLL headers decide; Game.exe's version only names the game in the log (a different Game.exe with matching DLLs logs a warning and d2pad stays on). On a mismatch the worker logs
+### The patch table
+
+`scripts/gen_patchtab.py` reads all patch files (same symbols in the same order, checked) and writes `src/inc/patch_tab.inc`, which is committed, so a plain fasm build needs no Python. `scripts/build.sh` compares the SHA-256 of each patch file with the hashes in the table's header and refuses a stale table.
+
+- **Constants.** A value that is the same in every patch file stays an assembly-time constant (109 of them today: every structure offset, the table sizes, the DrawCursor frame size, `D2C_TEXT_LO` ...). The generator checks the equality, so a patch that changes one of them turns it into a patch value automatically.
+- **Patch values.** A value that differs (107 symbols, 126 ids with the two body-slot lists) gets an id `PVID_<name>`. In the all-patches build its symbol is the sentinel `4Dii8000h` (`ii` = id). Every source line that uses one is marked `pv` (about 300 lines): `pv` assembles the line unchanged and records the offset of each sentinel it finds in the bytes the line produced, with the addend the line added (`[ebx+D2C_UITABLE+0Ch*4]` gives sentinel + `30h`). The site list goes into the table section.
+- **Texts.** `PATCH_NAME`, `TXT_*`, `MOD_*` and the derived movie-function name ('D2gfx #10027' / 'Game.exe+0F5D90') become one-byte escapes (`10h`..) inside log formats; `logf` expands them for the running patch. `dbhex NAME, n` prints a patch value as hex (`1Fh`, id, n). The real DLL file names of the 1.13 module model (`DLL_D2CLIENT` ...) are constants (equal in 1.13c and 1.13d, never used for 1.14d).
+- **Rows.** One row per patch: name, Game.exe FileVersion, `PATCH_ONE_EXE`, the start-up modules (`pmod` name / timestamp / image size), the texts and the values by id. The rows, the site list and the version string live in the section `.d2pt`, the last one before `.reloc`.
+
+### Start-up: identify, then rewrite
+
+Before anything else the worker (`patch_identify`, `src/inc/patch.inc`) reads Game.exe's `VS_FIXEDFILEINFO` file version through the kernel32 resource calls and tries the rows in order: the first row whose start-up modules all match (PE `TimeDateStamp` + `SizeOfImage` in memory: D2Win, D2gfx, D2Lang for 1.13c / 1.13d, which Game.exe and D2Win import; Game.exe itself for 1.14d) is the running patch. Game.exe's version only names the game in the log; a different Game.exe with matching modules logs a warning and d2pad stays on.
+
+It then copies the row's values and texts (`pc_vals`, `pc_texts`, `pc_one_exe`, `pc_name`), and `pt_apply` writes value + addend over every recorded site: `VirtualProtect` of d2pad's own `.text`, about 400 dword writes (each site must still hold its recorded sentinel, else the start fails safe), protection restored, instruction cache flushed. Only then do the movie hook, the window subclass and everything else run. The code that runs is the plain instruction with that patch's displacement or immediate: no table lookup and no extra register; the GetAsyncKeyState hook (about 240 000 calls/s in game) and the per-frame code are unchanged. The 1.13 / 1.14d differences in module model and calling conventions are one `cmp [pc_one_exe],0` + branch in each `gamecall.inc` macro and at a dozen marked spots (hook bytes, packets, sound, UnitTestSelect parking, code signatures); none is per message.
+
+The first log lines name the result:
 
 ```
-patch: D2Win.dll: PE timestamp 4E9DE451, image size 000CF000; this build expects 4B95C21D, 000CF000 (0 = not loaded)
-d2pad: this build is for 1.13c, the game is 1.13d - d2pad disabled (no hooks, no pad input); install the matching build. The game runs normally.
+d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch 1.13d (module …, log …\d2pad.log)
+patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.64 = 1.13d
+patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (404 patch values set)
 ```
 
-and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data. The proxy exports keep forwarding to `ijl11o.dll`. D2Client.dll and D2Common.dll load later; `game_tick` checks their timestamp and image size, with the code signatures, for every new D2Client base and leaves a mismatching one alone. The dev build skips the start-up decision with `D2PAD_PATCH_CHECK=0` (used by `tests/stage.sh`, whose host loads no game module).
+When no row matches, the worker logs the closest mismatch and one clear line, and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data, and the sentinels stay where they are (that code never runs). The proxy exports keep forwarding to `ijl11o.dll`.
+
+```
+d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch unknown (module …)
+patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 0.0.0.0 = unknown patch
+patch: D2Win.dll: PE timestamp 00000000, image size 00000000; 1.13c expects 4B95C21D, 000CF000 (0 = not loaded)
+d2pad: the game is a different or unknown version (d2pad supports 1.13c, 1.13d, 1.14d) - d2pad disabled (no hooks, no pad input). The game runs normally.
+```
+
+A Game.exe of a supported patch with a foreign module logs `d2pad: Game.exe is 1.13c, but D2Win.dll is not (mixed or modified install) - d2pad disabled …`. D2Client.dll and D2Common.dll load later; `game_tick` checks their timestamp and image size (the running patch's values), with the code signatures, for every new D2Client base and leaves a mismatching one alone. The dev build skips the start-up decision with `D2PAD_PATCH_CHECK=0` (used by `tests/stage.sh`, whose host loads no game module); `D2PAD_PATCH=<patch>` then picks the row.
 
 | Patch | Game.exe version | D2Win | D2gfx | D2Lang | D2Client | D2Common |
 |---|---|---|---|---|---|---|
 | 1.13c | 1.0.13.60 | `4B95C21D` / `CF000` | `4B95C154` / `21000` | `4B95C108` / `14000` | `4B95CA3E` / `135000` | `4B95C439` / `A9000` |
 | 1.13d | 1.0.13.64 | `4E9DE451` / `CF000` | `4E9DE403` / `21000` | `4E9DE347` / `14000` | `4E9DE60A` / `136000` | `4E9DE3E3` / `AF000` |
-
 | 1.14d | 1.14.3.71 | Game.exe `574DDFBC` / `5BA000` (the only module) | | | (= Game.exe) | (= Game.exe) |
 
-(PE timestamp / SizeOfImage.) **Installer.** `install.sh` / `install.cmd` identify the game by the SHA-256 of D2Win.dll (Game.exe when there is none, as in 1.14d) and install `bin/<patch>/ijl11.dll` from a package. A build names its patch in its version string (`d2pad 1.1.0+dev for 1.13c (...)`), and the installer checks that too.
+(PE timestamp / SizeOfImage.)
+
+### One-patch builds and the equality check
+
+`fasm -d PATCH=113c` (`sh scripts/build.sh --patch 113c`) builds the same source for one patch only: the symbols are that patch's plain values, `pv` records nothing, the table holds one row, and the DLL stays inactive in every other patch. It is a developer tool and the oracle for the all-patches build: `tests/check_patchvals.py` takes the all-patches DLL, rewrites it for patch P exactly as `pt_apply` does, and compares it with the one-patch DLL for P. Everything outside `.d2pt` (code, data, imports, exports, base relocations) must be byte-identical, so the DLL that runs in game P is the DLL built for P alone. `sh scripts/build.sh check` runs this for release and dev; `tests/stage.sh` also lets the dev DLL rewrite itself in a test process (`D2PAD_PATCH=<p>`, `D2PAD_DUMP_TEXT`) and compares that `.text` with the one-patch build's. A line that uses a patch value without `pv` shows up there as a difference; a `pv` line without one stops the build.
+
+**Installer.** `install.sh` / `install.cmd` identify the game by the SHA-256 of D2Win.dll (Game.exe when there is none, as in 1.14d), print the patch, refuse an unknown game before changing anything, and install the one `ijl11.dll`. The DLL lists its patches in its version string (`d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (...)`), and the installer checks that the game's patch is in that list (older one-patch DLLs and `bin/<patch>/` packages still install on their patch).
 
 ### 1.14d: one executable
 
-1.14d links D2Client, D2Common, D2Win, D2gfx, D2Lang and the rest into Game.exe (image base `400000`, a `.reloc` section but no ASLR flag) and exports no ordinals. The patch file sets `PATCH_ONE_EXE = 1`, and `src/inc/gamecall.inc` turns that into the 1.14d way of reaching the game; for 1.13c / 1.13d every macro there assembles to the instructions the code had before, so those builds stay byte-identical.
+1.14d links D2Client, D2Common, D2Win, D2gfx, D2Lang and the rest into Game.exe (image base `400000`, a `.reloc` section but no ASLR flag) and exports no ordinals. The patch file sets `PATCH_ONE_EXE = 1`; it becomes the row field `pc_one_exe`, and `src/inc/gamecall.inc` (plus the spots marked 'one-exe patch' in the code) branches on it at run time: one branch holds the 1.14d way of reaching the game, the other the instructions the 1.13 builds always had.
 
 - **Module bases.** `gm_module` is `GetModuleHandleA("<name>.dll")` in 1.13; in 1.14d it is the exe base, which `patch_identify` stores only after Game.exe's PE timestamp and image size matched (`pc_exe`). Every `[base+RVA]` access therefore works unchanged with the patch file's RVAs (VA − `400000`). In any other process (the test host with `D2PAD_PATCH_CHECK=0`) it is 0, so nothing in the host is touched. `game_tick` sees the "D2Client" base from the first tick on, in the menus too, so the IAT and cursor patches go in at the main menu; the per-base identity check compares the exe again, and the code signatures are ClickMap's 1.14d prologue (`55 8B EC 83 EC 24 56 8B F1 B9 09 00 00 00`, the busy flag at `+23h`) and GetPlayerUnit.
 - **Functions.** `gm_func` is `GetProcAddress(base, ordinal)` in 1.13 and `base + RVA` in 1.14d (the patch file's `ORD_*` are RVAs there). The D2Common functions d2pad calls kept `__stdcall`; sgptDataTables and Fog's `gdwBitMasks` are plain variables in the exe instead of import slots (`gm_dtvar`, `gm_bitmasks`).

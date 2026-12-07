@@ -41,7 +41,7 @@ Lutris needs Proton 7 as a Wine version for the game. One way is Valve's **Proto
 
 ## 3. The game in Lutris
 
-You need your own Diablo II + Lord of Destruction installation patched to **1.13c** (copy the game folder from a Windows install, or install it in the prefix). Keep the path free of special characters, e.g. `~/Games/diablo2`.
+You need your own Diablo II + Lord of Destruction installation patched to **1.13c** (the development version also supports 1.13d and 1.14d; 1.14d is untested under Wine) (copy the game folder from a Windows install, or install it in the prefix). Keep the path free of special characters, e.g. `~/Games/diablo2`.
 
 Lutris → **+** → *Add locally installed game*:
 
@@ -103,7 +103,7 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 
 | Line | Meaning |
 |---|---|
-| `d2pad 1.1.0 (release build …) loaded (module …, log Z:\…\d2pad.log)` | d2pad loaded. |
+| `d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build …) loaded: game patch 1.13c (module …, log Z:\…\d2pad.log)` | d2pad loaded and recognised the game's patch (`unknown` = d2pad stays off, see the `d2pad:` line after it). |
 | `movie: hooked D2gfx #10027 PlayMovie …` | Movies can be skipped with A, B or Start. |
 | `ijl11o.dll at …: loaded, exports forwarded` | The original JPEG library was found. `MISSING` = re-run the installer. |
 | `XInput: using xinput1_4.dll at …` | Wine's builtin XInput (1_4, 1_3 or 9_1_0 are all fine). `XInput: none …` is bad: see troubleshooting. |
@@ -113,7 +113,7 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 | `D2Client.dll at …`, `level: in area …` | Logged once you enter a game with a character (D2Client loads only then). |
 | `summary: …` | Once a minute in game: about 3500–3600 ticks per minute. |
 
-Lines that mean trouble: `d2pad disabled`, `ini: ERROR`, `does not match 1.13c`, `SetWindowLongA … failed`, `IAT patch … failed`, `pad 0 disconnected`.
+Lines that mean trouble: `d2pad disabled`, `ini: ERROR`, `does not match 1.13`, `SetWindowLongA … failed`, `IAT patch … failed`, `pad 0 disconnected`.
 
 ## 7. Renderers
 

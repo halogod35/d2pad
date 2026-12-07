@@ -107,8 +107,10 @@ Defaults (as in the shipped `d2pad.ini`):
 
 A healthy start looks like this:
 ```
-d2pad 1.1.0 (release build 2026-12-06) loaded (module …, log …\d2pad.log)
+d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch 1.13c (module …, log …\d2pad.log)
 ijl11o.dll at …: loaded, exports forwarded
+patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.60 = 1.13c
+patch: game patch 1.13c: the loaded game DLLs match (PE timestamp + image size) - d2pad active (404 patch values set)
 XInput: using xinput1_4.dll at …
 ini: …\d2pad.ini applied: 0 setting(s) differ from the built-in defaults, 0 error(s)
 bindings (buttons): A=left_skill  B=skill_2  X=skill_1 …
@@ -128,8 +130,9 @@ and on entering a game: `D2Client.dll at …`, `IAT hooks installed`, `cursor: d
 | **Double input** (cursor jumps, extra clicks or keys) | Something else also turns the pad into mouse/keyboard input: quit Steam or set **Steam Input = Disabled** for the game, and close DS4Windows, JoyToKey, AntiMicroX, x360ce, input-remapper, etc. Don't put any `xinput*.dll` in the game folder. Keep the real mouse still while you play with the pad. |
 | **Stuck in UI mode** (stick doesn't walk, buttons click) | Hold **Back + Start for 1 s** (failsafe). It closes the open panels first; if one won't close, d2pad stays in UI mode and the log says `FAILSAFE: gave up`. Then report it with the log. |
 | **A panel or the shop won't close; Select logs `skipped: game input gate 2`** | The gate line alone is normal in a shop, stash or cube. If B/Start do nothing, check for a chat line at the bottom of the screen (B or Start closes it) and use the failsafe. Send the log lines starting with `ui: slot`, `game input gate`, `shop:` and `FAILSAFE`. |
-| **`d2pad: this build is for 1.13c, the game is …` - d2pad disabled** | The game is another patch. d2pad stays off and the game runs normally; install the build for your patch. |
-| **Movement disabled** / `does not match 1.13c (…)` | D2Client.dll / D2Common.dll are not the 1.13c files (a mixed or modified install). d2pad leaves the game alone. |
+| **`d2pad: the game is a different or unknown version …` - d2pad disabled** | The game is none of the patches d2pad supports (1.13c, 1.13d, 1.14d), or a modified one. d2pad stays off and the game runs normally. (An older one-patch build says `this build is for 1.13c, the game is …`: install the current d2pad.) |
+| **`d2pad: Game.exe is 1.13c, but D2Win.dll is not (mixed or modified install)`** | Game.exe and the game DLLs come from different patches, or a DLL was modified. d2pad stays off. Re-apply the patch. |
+| **Movement disabled** / `does not match 1.13c (…)` | D2Client.dll / D2Common.dll are not the files of the patch named in the first log line (a mixed or modified install). d2pad leaves the game alone. |
 | **A button does the wrong thing** | Look for `ini: ERROR` lines and the `bindings (…)` lines in the log; they show the button map actually in use. |
 | **Cursor visible / not hidden** | It's shown on purpose in panels, with an item on the cursor, and after any real mouse movement. Touch the pad to hide it again. `hide_cursor = 0` turns hiding off. |
 | **A text file vanished from the game folder** | The game itself (Fog.dll) deletes any `d2*.txt` in the game folder whose name doesn't end in a recent date when it starts. Don't keep notes named `d2….txt` there. d2pad's own files (`d2pad.ini`, `d2pad.log`) are safe. |

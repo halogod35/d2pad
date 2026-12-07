@@ -1,10 +1,10 @@
 # d2pad
 
-Controller support for **Diablo II: Lord of Destruction 1.13c** (1.13d in the development version; 1.14d in development, untested in game), D2R-style. Walk with the stick, cast auto-targeted skills from the face buttons, drink potions from the D-pad, and drive every panel and the out-of-game menus with the pad. You don't need a mouse or keyboard.
+Controller support for **Diablo II: Lord of Destruction 1.13c** (the development version: **1.13c, 1.13d and 1.14d**, one DLL for all three), D2R-style. Walk with the stick, cast auto-targeted skills from the face buttons, drink potions from the D-pad, and drive every panel and the out-of-game menus with the pad. You don't need a mouse or keyboard.
 
 d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the place of the game's `ijl11.dll` (the Intel JPEG library that the game loads at start) and forwards every JPEG call to the original, which is renamed `ijl11o.dll`. Nothing is installed system-wide, no game file other than `ijl11.dll` is touched, and the uninstaller restores the original.
 
-> Not affiliated with Blizzard. Requires your own Diablo II: LoD 1.13c. No game files are included.
+> Not affiliated with Blizzard. Requires your own Diablo II: LoD 1.13c (development version: 1.13c, 1.13d or 1.14d). No game files are included.
 
 ## Features
 
@@ -20,12 +20,12 @@ d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the 
 
 ## Requirements
 
-- Diablo II + Lord of Destruction, **patch 1.13c** exactly (the development version also has builds for 1.13d and 1.14d). The installer checks the original `ijl11.dll` by SHA-256, and d2pad switches itself off on any other version.
+- Diablo II + Lord of Destruction, **patch 1.13c** exactly (the development version: **1.13c, 1.13d or 1.14d**). The installer checks the game's patch and the original `ijl11.dll` by SHA-256, and d2pad switches itself off on any other version.
 - An **XInput** pad (pad 0). With an 8BitDo N30 Pro, use X-input mode (hold POWER + X) over USB.
 - Windows 10, or Linux with **Lutris + Proton 7**.
 - Single player. Tested with the stock renderer in windowed mode (`Game.exe -w`) at 800×600 and 640×480.
 
-**Patch status (development version):** 1.13c supported; 1.13d tested in game; **1.14d: development, untested in game** (the build exists and passes the offline checks, nothing more yet). Each patch has its own build; the installer picks it, and a build switches itself off in any other patch. Note for 1.14d: the first start of a 1.14d Game.exe moves the folder of the registry's `Save Path` to `Saved Games\Diablo II` (the game does this, not d2pad); back up your saves first if 1.13 installs share them.
+**Patch status (development version):** 1.13c, 1.13d and 1.14d are tested in game, with the stock renderer and with D2DX (windowed and fullscreen). There is **one `ijl11.dll` for all three**: it recognises the patch when the game starts (the first log line names it) and switches itself off in any other version. Note for 1.14d: the first start of a 1.14d Game.exe moves the folder of the registry's `Save Path` to `Saved Games\Diablo II` (the game does this, not d2pad); back up your saves first if 1.13 installs share them.
 
 ## Install
 
@@ -79,8 +79,8 @@ In panels: the D-pad snaps between cells and buttons, A is left click, X is righ
 You need [flat assembler 1.73](https://flatassembler.net) and a POSIX shell (Git Bash on Windows).
 
 ```sh
-FASM=/path/to/fasm sh scripts/build.sh release     # -> build/113c/release/ijl11.dll
-sh scripts/build.sh --patch all release            # 1.13c, 1.13d and 1.14d
+FASM=/path/to/fasm sh scripts/build.sh release     # -> build/release/ijl11.dll (1.13c, 1.13d and 1.14d)
+sh scripts/build.sh check                          # + the equality check against the one-patch builds (Python 3)
 sh scripts/install.sh release "/path/to/Diablo II"
 ```
 
