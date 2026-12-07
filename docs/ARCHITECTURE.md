@@ -2,7 +2,7 @@
 
 d2pad is one 32-bit DLL in flat assembler. It runs inside `Game.exe`, reads an XInput pad, and drives the game through the game's **own** code paths (the map-click function, the hotkey command handlers, synthetic window messages), the way D2R handles a controller. It never edits the MPQs or the game DLLs on disk; the only in-memory code patches are the optional cursor hook and the movie hook (D2gfx `PlayMovie`).
 
-One build supports one game patch. Supported: Diablo II LoD **1.13c** and **1.13d** (D2Client.dll preferred base `6FAB0000` in both). All RVAs are relative to the module base and live, with comments, in the patch files [`src/patch/113c.inc`](../src/patch/113c.inc) and [`src/patch/113d.inc`](../src/patch/113d.inc); see [Game patches](#game-patches). The offset table at the end lists 1.13c values; `113d.inc` gives the 1.13d value of each, with the evidence.
+One build supports one game patch. Supported: Diablo II LoD **1.13c** and **1.13d** (D2Client.dll preferred base `6FAB0000` in both), and **1.14d** in development (everything in Game.exe, base `400000`; built and checked offline, untested in game). All RVAs are relative to the module base (1.14d: to Game.exe) and live, with comments, in the patch files [`src/patch/113c.inc`](../src/patch/113c.inc), [`src/patch/113d.inc`](../src/patch/113d.inc) and [`src/patch/114d.inc`](../src/patch/114d.inc); see [Game patches](#game-patches). The offset table at the end lists 1.13c values; the other patch files give each value for their patch, with the evidence.
 
 ## Source layout
 
@@ -10,7 +10,8 @@ One build supports one game patch. Supported: Diablo II LoD **1.13c** and **1.13
 |---|---|
 | `src/ijl11.asm` | PE/exports (6 forwarding thunks to `ijl11o.dll` with error fallbacks), `DllMain`, the worker thread (XInput poll, D2Client poll, subclass, tick post), `logf` (levels, rotation), event ring drain, `.data`, imports |
 | `src/inc/d2pad.inc` | Patch-independent constants: build mode and version, timings, game enums (UI slots, hotkey commands, stat ids, packet ids), the UI whitelist, action and button ids. Includes the patch file. |
-| `src/patch/<patch>.inc` | Everything that depends on the game patch: module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets (`113c.inc`, `113d.inc`) |
+| `src/patch/<patch>.inc` | Everything that depends on the game patch: module identity, RVAs, IAT slots, ordinals, hook byte expectations, data-table and structure offsets (`113c.inc`, `113d.inc`, `114d.inc`) |
+| `src/inc/gamecall.inc` | How d2pad reaches the game for the patch family: module bases, function addresses (ordinal or RVA), and the calls whose calling convention differs in 1.14d |
 | `src/inc/patch.inc`, `patch_data.inc` | The runtime patch check (start-up and per D2Client base) |
 | `src/inc/game.inc` | The main-thread tick `game_tick`, signature check, area tracking, failsafe, IAT hooks, `vkey`, `run_cmd`, the binding dispatcher, casts, auto-target, target lock, run approach, stick walking, `click_world` |
 | `src/inc/ui.inc` | UI mode: panel whitelist, target lists built from game data (grids, body slots, belt, stat buttons, skill icons, fixed buttons), snap navigation, free cursor, clicks, tabs, quick transfer, shop pacing, the shop's Yes/No prompt, Esc/NPC menu keys |
@@ -27,7 +28,7 @@ One build supports one game patch. Supported: Diablo II LoD **1.13c** and **1.13
 
 ## 1. Proxy load
 
-`D2Win.dll` statically imports `ijl11.dll` (the Intel JPEG Library 1.1, ordinals 2/3/5), so a DLL of that name in the game folder is loaded at process start, before any game code runs. The installer renames the real library to `ijl11o.dll`, and d2pad exports the same six ordinals and names as `jmp [slot]` thunks that are filled from `ijl11o.dll` at load. If `ijl11o.dll` is missing the thunks return an error code instead of crashing.
+`D2Win.dll` statically imports `ijl11.dll` (the Intel JPEG Library 1.1, ordinals 2/3/5); in 1.14d Game.exe imports it itself, by the same ordinals. So a DLL of that name in the game folder is loaded at process start, before any game code runs. The installer renames the real library to `ijl11o.dll`, and d2pad exports the same six ordinals and names as `jmp [slot]` thunks that are filled from `ijl11o.dll` at load. If `ijl11o.dll` is missing the thunks return an error code instead of crashing.
 
 Under Wine/Proton this needs no `WINEDLLOVERRIDES`: Wine only prefers its builtin DLLs for system DLL names, and it has no builtin `ijl11`.
 
@@ -72,7 +73,7 @@ A unit target is made "hovered" for the call through the hover globals, so the g
 
 - `run_cmd` calls D2Client's **hotkey command handlers** directly (table `+F4F10`, `{down, up, flag}` × 39h). This does not depend on how the keyboard is bound.
 - `vkey` dispatches synthetic `WM_KEYDOWN`/`WM_CHAR`/`WM_KEYUP` synchronously into the WndProc (Esc, Enter, arrows for the menus).
-- D2Client polls Shift/Alt with `GetKeyState`/`GetAsyncKeyState`. d2pad patches those two **IAT** slots of D2Client only (`+CF104` / `+CF0FC`) and merges its virtual key state in, so "Shift held" (belt to mercenary) or "Alt held" (item labels) work without touching the real keyboard state.
+- D2Client polls Shift/Alt with `GetKeyState`/`GetAsyncKeyState`. d2pad patches those two **IAT** slots of D2Client only (`+CF104` / `+CF0FC`) and merges its virtual key state in, so "Shift held" (belt to mercenary) or "Alt held" (item labels) work without touching the real keyboard state. In 1.14d the only import table is Game.exe's (`6CC45C` / `6CC460`), shared by every former module, so the hook is global there: besides the D2Client code it also answers the D2Win edit boxes (Shift) and a Storm routine (Caps Lock). d2pad only ever holds Shift, Alt and the mouse buttons virtually, and only while it acts, so no caller filter is used.
 
 ### Mouse messages and renderer wrappers
 
@@ -138,9 +139,31 @@ and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads 
 | 1.13c | 1.0.13.60 | `4B95C21D` / `CF000` | `4B95C154` / `21000` | `4B95C108` / `14000` | `4B95CA3E` / `135000` | `4B95C439` / `A9000` |
 | 1.13d | 1.0.13.64 | `4E9DE451` / `CF000` | `4E9DE403` / `21000` | `4E9DE347` / `14000` | `4E9DE60A` / `136000` | `4E9DE3E3` / `AF000` |
 
+| 1.14d | 1.14.3.71 | Game.exe `574DDFBC` / `5BA000` (the only module) | | | (= Game.exe) | (= Game.exe) |
+
 (PE timestamp / SizeOfImage.) **Installer.** `install.sh` / `install.cmd` identify the game by the SHA-256 of D2Win.dll (Game.exe when there is none, as in 1.14d) and install `bin/<patch>/ijl11.dll` from a package. A build names its patch in its version string (`d2pad 1.1.0+dev for 1.13c (...)`), and the installer checks that too.
 
-1.14d keeps everything in Game.exe. The module names are patch-file symbols (`MOD_D2CLIENT` ...), but a 1.14d port also needs direct addresses instead of ordinals and its own start-up module list.
+### 1.14d: one executable
+
+1.14d links D2Client, D2Common, D2Win, D2gfx, D2Lang and the rest into Game.exe (image base `400000`, a `.reloc` section but no ASLR flag) and exports no ordinals. The patch file sets `PATCH_ONE_EXE = 1`, and `src/inc/gamecall.inc` turns that into the 1.14d way of reaching the game; for 1.13c / 1.13d every macro there assembles to the instructions the code had before, so those builds stay byte-identical.
+
+- **Module bases.** `gm_module` is `GetModuleHandleA("<name>.dll")` in 1.13; in 1.14d it is the exe base, which `patch_identify` stores only after Game.exe's PE timestamp and image size matched (`pc_exe`). Every `[base+RVA]` access therefore works unchanged with the patch file's RVAs (VA − `400000`). In any other process (the test host with `D2PAD_PATCH_CHECK=0`) it is 0, so nothing in the host is touched. `game_tick` sees the "D2Client" base from the first tick on, in the menus too, so the IAT and cursor patches go in at the main menu; the per-base identity check compares the exe again, and the code signatures are ClickMap's 1.14d prologue (`55 8B EC 83 EC 24 56 8B F1 B9 09 00 00 00`, the busy flag at `+23h`) and GetPlayerUnit.
+- **Functions.** `gm_func` is `GetProcAddress(base, ordinal)` in 1.13 and `base + RVA` in 1.14d (the patch file's `ORD_*` are RVAs there). The D2Common functions d2pad calls kept `__stdcall`; sgptDataTables and Fog's `gdwBitMasks` are plain variables in the exe instead of import slots (`gm_dtvar`, `gm_bitmasks`).
+- **Calling conventions that changed** (each checked by disassembly; the 1.14d shape is in `gamecall.inc` or next to the call):
+
+| Function | 1.13c / 1.13d | 1.14d |
+|---|---|---|
+| ClickMap | stdcall (type, x, y, flags), `ret 10h` | ecx type, edx x, stack y, flags, `ret 8` |
+| UnitTestSelect | stdcall (unit, x, y, flag), `ret 10h` | ecx unit, edx x, stack y, flag, `ret 8` |
+| SkillDesc of a skill | eax = id | ecx = id |
+| Item busy / mark pending | eax = item | ecx = item |
+| Send 5-byte packet | al id, ecx dword | cl id, edx dword |
+| Send 13-byte packet | al id, ecx, edx, stack dword, `ret 4` | cl id, edx, stack dword, dword, `ret 8` |
+| PlaySound | ebx id, 4 stack args, `ret 10h` | ecx id, edx arg 1, 3 stack args, `ret 0Ch` |
+
+  Unchanged: GetUnitX/Y (fastcall ecx), the mouse-offset and player getters, the click-flags helper, the hotkey handlers (no arguments), GetLocaleText (fastcall cx), GetHwnd and PlayMovie (stdcall), and every D2Common function used.
+- **Hooks.** DrawCursor (`4684C0`) starts `push ebp / mov ebp,esp / sub esp,4Ch` (6 bytes, replaced by `jmp` + 1 NOP and replayed by the hook; the `cmp [cursor on],0` after it is checked, not replaced). PlayMovie (`4F5D90`, the renderer table's `+38h` entry) starts `push ebp / mov ebp,esp / mov eax,[imm32]` (8 bytes, replaced by `jmp` + 3 NOPs; the trampoline replays them and reads the `imm32` from the original bytes). No branch in Game.exe targets the inside of either patched range. The 1.14d Bink loop (`6BBE40`) ends on `WM_CHAR` like 1.13c's, so the thread-message skip is unchanged.
+- **Window.** The class WndProc (`4F9A80`) is in Game.exe, so `mp_select`'s "in D2Win" test is "in the game image" there; D2DX (glide3x.dll) and d2pad stay outside it.
 
 ## Verified 1.13c offsets
 
