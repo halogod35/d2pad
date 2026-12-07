@@ -18,7 +18,9 @@ rem   1. original ijl11.dll -> _orig\ijl11.dll (once, SHA256 checked)
 rem   2. _orig\ijl11.dll -> ijl11o.dll      3. d2pad's ijl11.dll -> ijl11.dll
 rem   4. d2pad.ini.default written; d2pad.ini only created if it does not exist
 setlocal EnableExtensions EnableDelayedExpansion
+rem the original ijl11.dll: 1.13c / 1.13d (unsigned) or 1.14d (same code, Blizzard-signed)
 set "ORIG_SHA=5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec"
+set "ORIG_SHA2=e9a77903b1aa13465b3d82a8e99d7fa726fec849735127c663d7f0f5a38bf3c1"
 set "HERE=%~dp0"
 if "%HERE:~-1%"=="\" set "HERE=%HERE:~0,-1%"
 
@@ -52,10 +54,11 @@ if "!PFILE!"=="D2Win.dll" (
 if "!PFILE!"=="Game.exe" (
   if /i "!PH!"=="74fe9c092a521f7710392548c82f81544e531107db2358617e83818874db40a2" set "PATCH=1.13c"
   if /i "!PH!"=="6ca6f345c11f47eaf6dc629457ec2ea0020fa7fba4aa9bb2248f911b66870ddd" set "PATCH=1.13d"
+  if /i "!PH!"=="631066c1649c4ea9ffe48bf97e24c00bca1f7a6759c21150f1a79982589adaaf" set "PATCH=1.14d"
 )
 if not defined PATCH (
   echo install: ERROR: unknown Diablo II version in "%GAME%" - !PFILE! SHA256 !PH!
-  echo   d2pad knows the original Blizzard files of 1.13c and 1.13d. Nothing was changed.
+  echo   d2pad knows the original Blizzard files of 1.13c, 1.13d and 1.14d. Nothing was changed.
   exit /b 1
 )
 echo install: game patch !PATCH! ^(!PFILE! SHA256 !PH!^)
@@ -72,6 +75,7 @@ findstr /m /c:"ijl11 proxy" "!SRC!" >nul 2>&1 || (echo install: ERROR: "!SRC!" i
 rem the build's own patch ("d2pad <version> for <patch> (" in it); builds without one are 1.13c
 set "DPATCH=1.13c"
 findstr /m /c:" for 1.13d (" "!SRC!" >nul 2>&1 && set "DPATCH=1.13d"
+findstr /m /c:" for 1.14d (" "!SRC!" >nul 2>&1 && set "DPATCH=1.14d"
 if not "!DPATCH!"=="!PATCH!" (echo install: ERROR: "!SRC!" is the d2pad build for !DPATCH!, the game is !PATCH!. Nothing was changed. & exit /b 1)
 if not exist "!INI!" (echo install: ERROR: "!INI!" missing & exit /b 1)
 tasklist /fi "imagename eq Game.exe" 2>nul | findstr /b /i "Game.exe" >nul && (echo install: ERROR: Game.exe is running - close it first & exit /b 1)
@@ -81,20 +85,21 @@ if not exist _orig mkdir _orig
 if exist _orig\ijl11.dll goto :have_backup
 if not exist ijl11.dll (echo install: ERROR: ijl11.dll not found and no backup in _orig & goto :fail)
 call :sha ijl11.dll H
-if /i not "!H!"=="%ORIG_SHA%" (echo install: ERROR: ijl11.dll SHA256 !H! is not the original 1.13c / 1.13d file - not touching it & goto :fail)
+if /i not "!H!"=="%ORIG_SHA%" if /i not "!H!"=="%ORIG_SHA2%" (echo install: ERROR: ijl11.dll SHA256 !H! is not the original 1.13c / 1.13d / 1.14d file - not touching it & goto :fail)
 copy /y ijl11.dll _orig\ijl11.dll >nul || goto :fail
 echo install: backed up the original ijl11.dll to _orig\
 :have_backup
-call :sha _orig\ijl11.dll H
-if /i not "!H!"=="%ORIG_SHA%" (echo install: ERROR: _orig\ijl11.dll SHA256 mismatch - the backup is not the original & goto :fail)
+call :sha _orig\ijl11.dll OH
+if /i not "!OH!"=="%ORIG_SHA%" if /i not "!OH!"=="%ORIG_SHA2%" (echo install: ERROR: _orig\ijl11.dll SHA256 mismatch - the backup is not the original & goto :fail)
 if not exist ijl11.dll goto :copy
 call :sha ijl11.dll H
 if /i "!H!"=="%ORIG_SHA%" goto :copy
+if /i "!H!"=="%ORIG_SHA2%" goto :copy
 findstr /m /c:"ijl11 proxy" ijl11.dll >nul 2>&1 || (echo install: ERROR: ijl11.dll is neither the original nor d2pad - not overwriting & goto :fail)
 :copy
 copy /y _orig\ijl11.dll ijl11o.dll >nul || goto :fail
 call :sha ijl11o.dll H
-if /i not "!H!"=="%ORIG_SHA%" (echo install: ERROR: ijl11o.dll hash mismatch after copy & goto :fail)
+if /i not "!H!"=="!OH!" (echo install: ERROR: ijl11o.dll hash mismatch after copy & goto :fail)
 copy /y "%SRC%" ijl11.dll >nul || goto :fail
 fc /b "%SRC%" ijl11.dll >nul || (echo install: ERROR: proxy copy verify failed & goto :fail)
 copy /y "%INI%" d2pad.ini.default >nul || goto :fail
@@ -102,7 +107,7 @@ if exist d2pad.ini (echo install: kept your d2pad.ini ^(the shipped defaults are
 call :sha ijl11.dll H
 echo install: OK ^(release build for !PATCH!^) in "%GAME%"
 echo   ijl11.dll  = d2pad    !H!
-echo   ijl11o.dll = original %ORIG_SHA%
+echo   ijl11o.dll = original !OH!
 popd
 exit /b 0
 :fail

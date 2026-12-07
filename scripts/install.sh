@@ -33,7 +33,9 @@
 #   4. d2pad.ini.default is (re)written; d2pad.ini is created only if it does not
 #      exist yet - your own settings are never overwritten.
 set -eu
-ORIG_SHA=5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec
+# the original ijl11.dll (Intel JPEG Library 1.1.2.16): 1.13c / 1.13d ship it unsigned,
+# 1.14d the same code with a Blizzard Authenticode signature. Either is accepted.
+ORIG_SHAS="5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec e9a77903b1aa13465b3d82a8e99d7fa726fec849735127c663d7f0f5a38bf3c1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 die() { echo "install: ERROR: $*" >&2; exit 1; }
@@ -42,6 +44,7 @@ sha() {
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 is_proxy() { grep -q "ijl11 proxy" "$1" 2>/dev/null; }   # string only present in d2pad
+is_orig() { h="$(sha "$1")"; for o in $ORIG_SHAS; do [ "$h" = "$o" ] && return 0; done; return 1; }
 # dll_patch DLL -> the game patch a d2pad build is for ("d2pad 1.1.0 for 1.13c (..." in its
 # version string; builds before that name no patch and are all 1.13c)
 dll_patch() {
@@ -52,7 +55,8 @@ dll_patch() {
 KNOWN="1.13c D2Win.dll a9afb52d5116f77534f3e83eeb71e6d2d980a6b1c59be5dd38d503c2334730fb
 1.13d D2Win.dll 7a08cd22d8f881dc55a9bc4c97d16b5d4ab4054ff4ca5acaa368a0d014210266
 1.13c Game.exe 74fe9c092a521f7710392548c82f81544e531107db2358617e83818874db40a2
-1.13d Game.exe 6ca6f345c11f47eaf6dc629457ec2ea0020fa7fba4aa9bb2248f911b66870ddd"
+1.13d Game.exe 6ca6f345c11f47eaf6dc629457ec2ea0020fa7fba4aa9bb2248f911b66870ddd
+1.14d Game.exe 631066c1649c4ea9ffe48bf97e24c00bca1f7a6759c21150f1a79982589adaaf"
 # ci_file DIR NAME -> DIR/<name in any letter case>, or nothing
 ci_file() {
     want="$(printf %s "$2" | tr A-Z a-z)"
@@ -157,7 +161,7 @@ else
     LAYOUT=source; HAVE="$(cd "$HERE/../build" 2>/dev/null && for d in */; do [ -f "$d$MODE/ijl11.dll" ] && printf "%s " "$(dll_patch "$d$MODE/ijl11.dll")"; done; true)"
 fi
 [ -n "$PATCH" ] || die "unknown Diablo II version in $GAME -$PATCH_HOW
-  (SHA256 of the files above; d2pad knows the original Blizzard files of 1.13c and 1.13d).
+  (SHA256 of the files above; d2pad knows the original Blizzard files of 1.13c, 1.13d and 1.14d).
   Builds available here: ${HAVE:-none}. Nothing was changed."
 echo "install: game patch $PATCH ($PATCH_HOW)"
 case "$LAYOUT" in
@@ -185,25 +189,25 @@ cd "$GAME"
 mkdir -p _orig
 if [ ! -e _orig/ijl11.dll ]; then
     [ -f ijl11.dll ] || die "ijl11.dll not found in the game folder and no backup in _orig/"
-    if [ "$(sha ijl11.dll)" != "$ORIG_SHA" ]; then
+    if ! is_orig ijl11.dll; then
         if is_proxy ijl11.dll; then
             die "ijl11.dll in the game folder is already d2pad but _orig/ijl11.dll is missing - restore the original manually"
         fi
-        die "ijl11.dll SHA256 $(sha ijl11.dll) != expected original $ORIG_SHA (the Intel JPEG library of 1.13c / 1.13d)"
+        die "ijl11.dll SHA256 $(sha ijl11.dll) is not an original (the Intel JPEG library of 1.13c / 1.13d / 1.14d: $ORIG_SHAS)"
     fi
     cp -p ijl11.dll _orig/ijl11.dll
     echo "install: backed up the original ijl11.dll to _orig/"
 fi
-[ "$(sha _orig/ijl11.dll)" = "$ORIG_SHA" ] || die "_orig/ijl11.dll SHA256 mismatch - the backup is not the original"
+is_orig _orig/ijl11.dll || die "_orig/ijl11.dll SHA256 mismatch - the backup is not the original"
 
 # sanity: the current ijl11.dll must be the original or d2pad, never something unknown
-if [ -f ijl11.dll ] && [ "$(sha ijl11.dll)" != "$ORIG_SHA" ] && ! is_proxy ijl11.dll; then
+if [ -f ijl11.dll ] && ! is_orig ijl11.dll && ! is_proxy ijl11.dll; then
     die "ijl11.dll in the game folder is neither the original nor d2pad - not overwriting"
 fi
 
 # 2. the real library as ijl11o.dll
 cp -p _orig/ijl11.dll ijl11o.dll
-[ "$(sha ijl11o.dll)" = "$ORIG_SHA" ] || die "ijl11o.dll hash mismatch after copy"
+[ "$(sha ijl11o.dll)" = "$(sha _orig/ijl11.dll)" ] || die "ijl11o.dll hash mismatch after copy"
 
 # 3. d2pad
 cp -p "$SRC" ijl11.dll

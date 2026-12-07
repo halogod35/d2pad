@@ -6,7 +6,9 @@ rem
 rem   uninstall.cmd [GAME_DIR]      (GAME_DIR found as in install.cmd; it also works
 rem                                  when started from the game folder itself)
 setlocal EnableExtensions EnableDelayedExpansion
+rem the original ijl11.dll: 1.13c / 1.13d (unsigned) or 1.14d (same code, Blizzard-signed)
 set "ORIG_SHA=5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec"
+set "ORIG_SHA2=e9a77903b1aa13465b3d82a8e99d7fa726fec849735127c663d7f0f5a38bf3c1"
 set "HERE=%~dp0"
 if "%HERE:~-1%"=="\" set "HERE=%HERE:~0,-1%"
 
@@ -26,14 +28,14 @@ tasklist /fi "imagename eq Game.exe" 2>nul | findstr /b /i "Game.exe" >nul && (e
 
 pushd "%GAME%" || exit /b 1
 if not exist _orig\ijl11.dll (echo uninstall: ERROR: _orig\ijl11.dll missing - nothing to restore from & goto :fail)
-call :sha _orig\ijl11.dll H
-if /i not "!H!"=="%ORIG_SHA%" (echo uninstall: ERROR: _orig\ijl11.dll SHA256 mismatch - refusing to restore & goto :fail)
+call :sha _orig\ijl11.dll OH
+if /i not "!OH!"=="%ORIG_SHA%" if /i not "!OH!"=="%ORIG_SHA2%" (echo uninstall: ERROR: _orig\ijl11.dll SHA256 mismatch - refusing to restore & goto :fail)
 copy /y _orig\ijl11.dll ijl11.dll >nul || goto :fail
 call :sha ijl11.dll H
-if /i not "!H!"=="%ORIG_SHA%" (echo uninstall: ERROR: restored ijl11.dll SHA256 mismatch & goto :fail)
+if /i not "!H!"=="!OH!" (echo uninstall: ERROR: restored ijl11.dll SHA256 mismatch & goto :fail)
 if exist ijl11o.dll del /f ijl11o.dll
 if exist d2pad.ini.default del /f d2pad.ini.default
-echo uninstall: OK - ijl11.dll restored (%ORIG_SHA%), ijl11o.dll and d2pad.ini.default removed
+echo uninstall: OK - ijl11.dll restored (!OH!), ijl11o.dll and d2pad.ini.default removed
 if exist d2pad.ini echo   kept: d2pad.ini (your settings)
 popd
 exit /b 0

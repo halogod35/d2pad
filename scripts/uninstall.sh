@@ -11,7 +11,8 @@
 # Idempotent. Your d2pad.ini, d2pad.log / d2pad.old.log and the _orig/ backup are
 # left in place (delete them by hand if you want them gone). Run with the game closed.
 set -eu
-ORIG_SHA=5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec
+# the original ijl11.dll: 1.13c / 1.13d (unsigned) or 1.14d (the same code, Blizzard-signed)
+ORIG_SHAS="5a0b1c4e5d91fd67a1ad23e5ce869899b79a7282cb6e5533dc5c074eb59306ec e9a77903b1aa13465b3d82a8e99d7fa726fec849735127c663d7f0f5a38bf3c1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 die() { echo "uninstall: ERROR: $*" >&2; exit 1; }
@@ -19,6 +20,7 @@ sha() {
     if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
+is_orig() { h="$(sha "$1")"; for o in $ORIG_SHAS; do [ "$h" = "$o" ] && return 0; done; return 1; }
 has_game() { [ -f "$1/Game.exe" ] || [ -f "$1/game.exe" ] || [ -f "$1/GAME.EXE" ]; }
 game_running() {
     case "$(uname -s 2>/dev/null)" in
@@ -51,13 +53,14 @@ cd "$GAME"
 
 if game_running; then die "Game.exe is running - close the game first (on Linux, also let Wine/Proton finish)"; fi
 [ -f _orig/ijl11.dll ] || die "_orig/ijl11.dll missing - nothing to restore from"
-[ "$(sha _orig/ijl11.dll)" = "$ORIG_SHA" ] || die "_orig/ijl11.dll SHA256 mismatch - refusing to restore"
+is_orig _orig/ijl11.dll || die "_orig/ijl11.dll SHA256 mismatch - refusing to restore"
+OSHA="$(sha _orig/ijl11.dll)"
 
 cp -p _orig/ijl11.dll ijl11.dll
-[ "$(sha ijl11.dll)" = "$ORIG_SHA" ] || die "restored ijl11.dll SHA256 mismatch"
+[ "$(sha ijl11.dll)" = "$OSHA" ] || die "restored ijl11.dll SHA256 mismatch"
 rm -f ijl11o.dll d2pad.ini.default
 
-echo "uninstall: OK - ijl11.dll restored ($ORIG_SHA), ijl11o.dll and d2pad.ini.default removed"
+echo "uninstall: OK - ijl11.dll restored ($OSHA), ijl11o.dll and d2pad.ini.default removed"
 [ -e d2pad.ini ] && echo "  kept: d2pad.ini (your settings)"
 [ -e d2pad.log ] && echo "  kept: d2pad.log"
 exit 0
