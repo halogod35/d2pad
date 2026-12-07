@@ -8,11 +8,13 @@ rem
 rem GAME_DIR = the Diablo II folder (with Game.exe). Default: found automatically -
 rem the folder above this script's folder (unzip the d2pad folder INSIDE the game
 rem folder; also one level higher, for an unzip tool that added a second folder),
-rem else the current folder or the one above it. Installs the release build for the
-rem game's patch, identified by the SHA256 of D2Win.dll (Game.exe without one):
-rem bin\<patch>\ijl11.dll (release package), else ijl11.dll next to this script
-rem (older single-build packages, 1.13c only), else ..\build\<patch>\release\ijl11.dll
-rem (source tree, e.g. build\113c). An unknown patch, or one without a build, is refused.
+rem else the current folder or the one above it. Identifies the game's patch by the
+rem SHA256 of D2Win.dll (Game.exe without one), prints it and installs the release
+rem build: ijl11.dll next to this script (release package: one DLL for 1.13c, 1.13d
+rem and 1.14d), else bin\<patch>\ijl11.dll (1.2.0 development packages, one per patch),
+rem else ..\build\release\ijl11.dll, else ..\build\<patch>\release\ijl11.dll (source
+rem tree). An unknown patch, or one the DLL does not support, is refused before
+rem anything is changed.
 rem Run with the game closed. Same steps as install.sh:
 rem   1. original ijl11.dll -> _orig\ijl11.dll (once, SHA256 checked)
 rem   2. _orig\ijl11.dll -> ijl11o.dll      3. d2pad's ijl11.dll -> ijl11.dll
@@ -41,7 +43,7 @@ if /i "%GAME%"=="%HERE%" goto :in_game_folder
 
 echo install: game folder "%GAME%" ^(%HOW%^)
 
-rem which game patch? (each build checks the same at start-up and stays off in any other)
+rem which game patch? (d2pad checks it again at start-up and stays off in any other)
 set "PATCH="
 set "PH="
 set "PFILE=Game.exe"
@@ -64,19 +66,24 @@ if not defined PATCH (
 echo install: game patch !PATCH! ^(!PFILE! SHA256 !PH!^)
 set "PDIR=!PATCH:.=!"
 
-rem the build: bin\<patch>\ (package), ijl11.dll here (older 1.13c-only packages), source tree
+rem the build: ijl11.dll here (package), bin\<patch>\ (older package), source tree
 set "INI=%HERE%\d2pad.ini"
-set "SRC=%HERE%\..\build\!PDIR!\release\ijl11.dll"
+set "SRC="
 if exist "%HERE%\ijl11.dll" set "SRC=%HERE%\ijl11.dll"
-if exist "%HERE%\bin\" set "SRC=%HERE%\bin\!PATCH!\ijl11.dll"
-if not exist "%HERE%\bin\" if not exist "%HERE%\ijl11.dll" set "INI=%HERE%\..\config\d2pad.ini"
+if not defined SRC if exist "%HERE%\bin\" set "SRC=%HERE%\bin\!PATCH!\ijl11.dll"
+if not defined SRC set "INI=%HERE%\..\config\d2pad.ini"
+if not defined SRC if exist "%HERE%\..\build\release\ijl11.dll" set "SRC=%HERE%\..\build\release\ijl11.dll"
+if not defined SRC set "SRC=%HERE%\..\build\!PDIR!\release\ijl11.dll"
 if not exist "!SRC!" (echo install: ERROR: no d2pad build for !PATCH! here ^("!SRC!"^). Nothing was changed. & exit /b 1)
 findstr /m /c:"ijl11 proxy" "!SRC!" >nul 2>&1 || (echo install: ERROR: "!SRC!" is not d2pad & exit /b 1)
-rem the build's own patch ("d2pad <version> for <patch> (" in it); builds without one are 1.13c
-set "DPATCH=1.13c"
-findstr /m /c:" for 1.13d (" "!SRC!" >nul 2>&1 && set "DPATCH=1.13d"
-findstr /m /c:" for 1.14d (" "!SRC!" >nul 2>&1 && set "DPATCH=1.14d"
-if not "!DPATCH!"=="!PATCH!" (echo install: ERROR: "!SRC!" is the d2pad build for !DPATCH!, the game is !PATCH!. Nothing was changed. & exit /b 1)
+rem the patches the build supports: "d2pad <version> for 1.13c, 1.13d, 1.14d (" in it
+rem ("for 1.13d (" in a one-patch build; builds without a list are 1.13c only)
+set "DOK="
+rem (no ^ in these patterns: delayed expansion would eat it)
+findstr /m /r /c:"d2pad [0-9][0-9A-Za-z.+-]* for [0-9a-z., ]*!PATCH!" "!SRC!" >nul 2>&1 && set "DOK=1"
+if not defined DOK if "!PATCH!"=="1.13c" (findstr /m /r /c:"d2pad [0-9][0-9A-Za-z.+-]* for [0-9]" "!SRC!" >nul 2>&1 || set "DOK=1")
+if not defined DOK (echo install: ERROR: "!SRC!" does not support !PATCH!. Nothing was changed. & exit /b 1)
+echo install: d2pad build "!SRC!" supports !PATCH!
 if not exist "!INI!" (echo install: ERROR: "!INI!" missing & exit /b 1)
 tasklist /fi "imagename eq Game.exe" 2>nul | findstr /b /i "Game.exe" >nul && (echo install: ERROR: Game.exe is running - close it first & exit /b 1)
 
