@@ -41,7 +41,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 | **A** | Left click (pick up / place / buy / use a button) |
 | **X** | Right click (use or drink an item, e.g. a potion or scroll) |
 | **Y** | Vendor: sell (Ctrl-click). Stash or cube open: move the item to the other container. Otherwise Shift-click |
-| **B** | Close the panel (a real Esc keypress, as from the keyboard). With an item on the cursor: put it back where it came from (never drops it) |
+| **B** | Close the panel (a real Esc keypress, as from the keyboard). With an item on the cursor: put it back where it came from (never drops it). With the identify cursor up: end it (the panel stays open) |
 | **LB / RB** | Previous / next tab (stash pages, vendor tabs, skill-tree pages, waypoint acts); swap weapons if the panel has no tabs |
 | L3, R3, Select, Start | Keep their bindings, but only for panel actions (inventory, character, skill tree, merc, automap, menu, skill picker); e.g. R3 closes the inventory again |
 
@@ -50,6 +50,8 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 - **Automap / Select in the shop, stash or cube does nothing**, exactly like Tab on the keyboard there (the game allows only a few hotkeys while those panels are open; the log says `game input gate 2`).
 - The belt is reachable from the inventory: D-pad down to the belt row, Up opens the expanded belt rows.
 - With unspent stat points, the character screen's four **+** buttons are targets; A adds one point.
+- **Identify.** X on a Tome or Scroll of Identify brings up the game's identify cursor. The D-pad then moves it over the items as usual (every row, the top row included) and **A** identifies the item under it. **B** ends the identify cursor without using it (d2pad right-clicks the empty inventory background, so nothing under the cursor is used), Y does nothing meanwhile. If the panel is closed with the identify cursor still up, the first walk, cast or interact in the world ends it, as a map click does.
+- **Horadric Cube:** the grid, the **Transmute** button (D-pad down from the grid) and the **close** button are targets; Y moves items between the cube and the inventory. The mercenary screen's close button is a target too.
 - The waypoint panel opens with the cursor on your current area's row.
 
 **The shop's Yes/No question.** A *left* click (A) on a vendor item makes the game ask "Buy … ? Yes / No" (X = right click buys without asking). While that question is open the pad only drives it: D-pad Up/Down moves the highlight, **A** answers with the highlighted line (Yes first), **B** = No. Holding turbo A on an item therefore buys one at a time: click, Yes, click, Yes … (the log shows `ui: shop Yes/No prompt open` / `closed … answered by A`).

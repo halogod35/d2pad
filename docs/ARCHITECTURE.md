@@ -132,7 +132,7 @@ A player who dies leaves a **corpse unit**: unit type 0 (player), mode `11h` (de
 `scripts/gen_patchtab.py` reads all patch files (same symbols in the same order, checked) and writes `src/inc/patch_tab.inc`, which is committed, so a plain fasm build needs no Python. `scripts/build.sh` compares the SHA-256 of each patch file with the hashes in the table's header and refuses a stale table.
 
 - **Constants.** A value that is the same in every patch file stays an assembly-time constant (109 of them today: every structure offset, the table sizes, the DrawCursor frame size, `D2C_TEXT_LO` ...). The generator checks the equality, so a patch that changes one of them turns it into a patch value automatically.
-- **Patch values.** A value that differs (107 symbols, 126 ids with the two body-slot lists) gets an id `PVID_<name>`. In the all-patches build its symbol is the sentinel `4Dii8000h` (`ii` = id). Every source line that uses one is marked `pv` (about 300 lines): `pv` assembles the line unchanged and records the offset of each sentinel it finds in the bytes the line produced, with the addend the line added (`[ebx+D2C_UITABLE+0Ch*4]` gives sentinel + `30h`). The site list goes into the table section.
+- **Patch values.** A value that differs (108 symbols, 127 ids with the two body-slot lists) gets an id `PVID_<name>`. In the all-patches build its symbol is the sentinel `4Dii8000h` (`ii` = id). Every source line that uses one is marked `pv` (about 300 lines): `pv` assembles the line unchanged and records the offset of each sentinel it finds in the bytes the line produced, with the addend the line added (`[ebx+D2C_UITABLE+0Ch*4]` gives sentinel + `30h`). The site list goes into the table section.
 - **Texts.** `PATCH_NAME`, `TXT_*`, `MOD_*` and the derived movie-function name ('D2gfx #10027' / 'Game.exe+0F5D90') become one-byte escapes (`10h`..) inside log formats; `logf` expands them for the running patch. `dbhex NAME, n` prints a patch value as hex (`1Fh`, id, n). The real DLL file names of the 1.13 module model (`DLL_D2CLIENT` ...) are constants (equal in 1.13c and 1.13d, never used for 1.14d).
 - **Rows.** One row per patch: name, Game.exe FileVersion, `PATCH_ONE_EXE`, the start-up modules (`pmod` name / timestamp / image size), the texts and the values by id. The rows, the site list and the version string live in the section `.d2pt`, the last one before `.reloc`.
 
@@ -147,7 +147,7 @@ The first log lines name the result:
 ```
 d2pad 1.1.0+dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch 1.13d (module …, log …\d2pad.log)
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.64 = 1.13d
-patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (404 patch values set)
+patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (403 patch values set)
 ```
 
 When no row matches, the worker logs the closest mismatch and one clear line, and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data, and the sentinels stay where they are (that code never runs). The proxy exports keep forwarding to `ijl11o.dll`.
