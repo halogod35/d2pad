@@ -1514,6 +1514,10 @@ sz_esc_enter    db 'Enter (A)',0
 sz_esc_esc      db 'Esc (B)',0
 fmt_ev_ci       db LV,'ui: cursor item %08X txt %u size %ux%u (origin known %u)',0
 fmt_ev_ci_none  db LV,'ui: cursor item %08X put down / gone - cursor empty',0
+fmt_ev_ciuse    db 'ui: identify cursor (item %08X txt %u, cursor mode %u): not a held item - targets are hovered at their centre, A uses it on the item there',0
+fmt_ev_ciuse_end db LV,'ui: identify cursor ended (item %08X)',0
+fmt_ev_ciuse_b  db 'ui: B = end the identify cursor (item %08X): right click on the empty inventory background',0
+fmt_ev_ciuse_y  db 'ui: Y ignored - the identify cursor is up (item %08X); A identifies, B cancels',0
 fmt_ev_ci_world db LV,'world: %s ignored - item %08X is on the cursor (open the inventory with R3 to place it)',0
 sz_cast         db 'skill cast',0
 sz_walk         db 'stick walk',0
@@ -1659,6 +1663,9 @@ ui_fixed:
         fx 01h, 0, 0, 4,  52,  24,  80,  42     ; inventory: weapon set II
         fx 19h, 1, 0, 1,  74,  22,  96,  42     ; stash: gold (withdraw)
         fx 19h, 1, 0, 2, 272, 386, 304, 418     ; stash: close
+        fx 1Ah, 1, 0, 1, 142, 259, 178, 295     ; cube: Transmute (below the grid)
+        fx 1Ah, 1, 0, 2, 273, 385, 307, 418     ; cube: close
+        fx 24h, 1, 0, 1, 272, 384, 306, 418     ; mercenary: close
         fx 0Ch, 1, 2, 0,   4,   2,  76,  28     ; vendor tab 0
         fx 0Ch, 1, 2, 1,  82,   2, 156,  28     ; vendor tab 1
         fx 0Ch, 1, 2, 2, 162,   2, 236,  28     ; vendor tab 2
@@ -2098,6 +2105,7 @@ m_r_x1        dd ?
 m_r_y1        dd ?
 m_ci          dd ?
 m_ci_prev     dd ?
+m_ciu         dd ?                  ; Tome/Scroll of Identify behind the identify cursor, else 0
 m_ci_w        dd ?
 m_ci_h        dd ?
 m_origin_ok   dd ?

@@ -137,6 +137,9 @@ D2C_SCREEN_H        = 0DBC4Ch   ; 480 / 600. BH ScreenSizeY
 D2C_HIRES           = 11B99Ch   ; 'high-res' flag passed to the D2Common inventory-record getters. disasm of +408C0
 D2C_EXPANSION       = 119854h   ; != 0: LoD (6x8 'Big Bank' stash). BH Expansion / disasm
 D2C_CURSORITEM      = 11B834h   ; UnitAny* held on the cursor (GetCursorItem +16020 = mov eax,[+11B834]). BH
+D2C_CURSORMODE      = 11B864h   ; cursor item mode: 1 empty, 4 item held, 6 'use on an item' (identify: the tome /
+                                ;  scroll stays in CURSORITEM), 7/8 no item. DrawCursor +16AB7 draws the item cel
+                                ;  only below 6 (setters +3D333, +6070, +6040; reader +5F60). disasm + snapdiff
 D2C_INV_RECT        = 10B2F8h   ; player record (class): InvRect. disasm of +408C0 (#11012 / #10760 / #10701
 D2C_INV_GRID        = 10B3E0h   ;  calls, in order)  InvGrid
 D2C_BANK_RECT       = 10B2C0h   ; record 8  'Bank Page 1' (classic 6x4 stash)

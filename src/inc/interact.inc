@@ -111,8 +111,9 @@ interact_update:
         je      .off
         cmp     [m_pmode], 0
         je      .off
-pv      cmp     dword [ebp+D2C_CURSORITEM], 0
-        jne     .off
+        call    ci_held                         ; (the identify cursor does not count)
+        test    eax, eax
+        jnz     .off
 
         ; --- selection direction: facing, or the right stick while LB is held ---
         call    face_vector
@@ -1335,9 +1336,10 @@ pv      stdcall ev, fmt_ev_hov_fail2, [m_hp_x], [m_hp_y], [m_hp_hit], [edx+D2C_M
 ; (the cast is then skipped), 0 = A casts the left skill.
 interact_press:
         push    esi
+        call    ci_held                         ; (the identify cursor does not count)
+        test    eax, eax
+        jnz     .no
         mov     eax, [m_base]
-pv      cmp     dword [eax+D2C_CURSORITEM], 0
-        jne     .no
         cmp     [m_ui_block], 0
         jne     .no
         mov     esi, [m_it_unit]

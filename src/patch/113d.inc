@@ -134,6 +134,7 @@ D2C_SCREEN_H        = 0F7038h ; 1.13c: 0DBC4Ch. 480 / 600. BH ScreenSizeY. 1.13d
 D2C_HIRES           = 11D2B4h ; 1.13c: 11B99Ch. 'high-res' flag passed to the D2Common inventory-record getters. disasm of +408C0. 1.13d: xref vote 56/56 of 56 code sites [high]
 D2C_EXPANSION       = 1087B4h ; 1.13c: 119854h. != 0: LoD (6x8 'Big Bank' stash). BH Expansion / disasm. 1.13d: xref vote 113/113 of 119 code sites; BH 1.13d agrees [high]
 D2C_CURSORITEM      = 11C95Ch ; 1.13c: 11B834h. UnitAny* held on the cursor (GetCursorItem +16020 = mov eax,[+11B834]). BH. 1.13d: xref vote 43/43 of 44 code sites [high]
+D2C_CURSORMODE      = 11C98Ch ; 1.13c: 11B864h. cursor item mode: 1 empty, 4 item held, 6 'use on an item' (identify), 7/8 no item; DrawCursor draws the item cel only below 6. 1.13d: DrawCursor +14F37 'mov eax,[+11C98C] / cmp eax,6' (same shape as 1.13c) [high]
 D2C_INV_RECT        = 101608h ; 1.13c: 10B2F8h. player record (class): InvRect. disasm of +408C0 (#11012 / #10760 / #10701. 1.13d: xref vote 11/11 of 12 code sites [high]
 D2C_INV_GRID        = 1016F0h ; 1.13c: 10B3E0h. calls, in order)  InvGrid. 1.13d: xref vote 6/6 of 6 code sites; BH 1.13d agrees [high]
 D2C_BANK_RECT       = 1015D0h ; 1.13c: 10B2C0h. record 8  'Bank Page 1' (classic 6x4 stash). 1.13d: xref vote 2/2 of 2 code sites [medium]

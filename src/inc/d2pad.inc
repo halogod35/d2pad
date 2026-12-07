@@ -169,6 +169,10 @@ UI_NPCMENU        = 08h         ; UI slot: NPC menu (Talk / Trade / Cancel ...),
 TRADE_PROMPT      = 5           ; [+11BC34] = 5 while the game's Yes/No confirm (left-click buy /
                                 ; sell) is open: set by +95F80 after +47D60 built the prompt, back to 1 by
                                 ; the cancel +3D300 (Esc) or the transaction (verified in game)
+ID_CANCEL_DX      = 250         ; B with the identify cursor: right click here, relative to the inventory
+ID_CANCEL_DY      = 400         ;   panel origin (empty background right of the gold field, 640 and 800 wide)
+CURMODE_USE       = 6           ; [D2C_CURSORMODE] >= 6: the cursor item (if any) is not held but used on
+                                ; an item (Tome / Scroll of Identify): DrawCursor draws the item only below 6
 CMD_CHARACTER     = 00h         ; C
 CMD_INVENTORY     = 01h         ; I
 CMD_AUTOMAP       = 07h         ; Tab

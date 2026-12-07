@@ -623,8 +623,34 @@ key_hold_release:
 ; ---------------------------------------------------------------------------
 ; ui_cursor_item: track the item on the cursor; remember where it was picked
 ; up (so B can put it back) and its size (placement hover point).
+; The game also keeps a Tome / Scroll of Identify in the cursor item while its
+; identify cursor is up (right click on it): cursor mode >= CURMODE_USE, and
+; DrawCursor then draws the identify cursor instead of the item. That item is
+; not HELD: m_ci stays 0 (targets are hovered at their centre, A identifies the
+; item under the cursor), m_ciu has it.
 ui_cursor_item:
 pv      mov     eax, [ebx+D2C_CURSORITEM]
+        test    eax, eax
+        jz      .held
+pv      cmp     dword [ebx+D2C_CURSORMODE], CURMODE_USE
+        jl      .held
+        cmp     eax, [m_ciu]                    ; 'use on an item' mode (identify)
+        je      .use0
+        mov     [m_ciu], eax
+        push    eax
+pv      stdcall ev, fmt_ev_ciuse, eax, [eax+UNIT_TXT], [ebx+D2C_CURSORMODE], 0, 0, 0
+        pop     eax
+  .use0:
+        xor     eax, eax
+        jmp     .eff
+  .held:
+        cmp     [m_ciu], 0
+        je      .eff
+        push    eax
+        stdcall ev, fmt_ev_ciuse_end, [m_ciu], 0, 0, 0, 0, 0
+        pop     eax
+        mov     [m_ciu], 0
+  .eff:
         mov     [m_ci], eax
         cmp     eax, [m_ci_prev]
         je      .ret
@@ -1944,7 +1970,13 @@ pv      mov     eax, D2C_BANK_RECT
 ui_buttons:
         push    esi
         mov     esi, [m_pressed]
-        call    click_pace_gate                 ; one shop/stash click in flight
+        test    esi, BTN_Y                      ; identify cursor: a sell / transfer /
+        jz      @f                              ; Shift click would only use it up
+        cmp     [m_ciu], 0
+        je      @f
+        and     esi, not BTN_Y
+        stdcall ev, fmt_ev_ciuse_y, [m_ciu], 0, 0, 0, 0, 0
+    @@: call    click_pace_gate                 ; one shop/stash click in flight
         test    esi, BTN_A
         jz      .x
         cmp     [m_ci], 0
@@ -1975,6 +2007,8 @@ pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         stdcall click, 0, VK_SHIFT
   .b:   test    esi, BTN_B
         jz      .lb
+        cmp     [m_ciu], 0
+        jne     .idcancel
         cmp     [m_ci], 0
         je      .esc
         cmp     [m_origin_ok], 0
@@ -1989,6 +2023,22 @@ pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         jmp     .lb
   .esc: stdcall ev, fmt_ev_close, 0, 0, 0, 0, 0, 0
         call    real_esc                        ; key-down + WM_CHAR + key-up
+        jmp     .lb
+  .idcancel:
+        ; identify cursor: the game ends it on a right click, but a right click on
+        ; an item also uses that item (a potion is drunk) and Esc closes the panel
+        ; with the cursor still up. Right-click the inventory panel's empty
+        ; background instead (below the body slots, right of the gold field), then
+        ; put the cursor back: the panel stays open, as with a returned item.
+        stdcall ev, fmt_ev_ciuse_b, [m_ciu], 0, 0, 0, 0, 0
+        push    [m_cx] [m_cy]
+        call    inv_origin                      ; eax, edx = the inventory panel origin
+        add     eax, ID_CANCEL_DX
+        add     edx, ID_CANCEL_DY
+        stdcall cursor_to, eax, edx
+        stdcall click, 1, 0
+        pop     ecx eax
+        stdcall cursor_to, eax, ecx
   .lb:  test    esi, BTN_LB
         jz      @f
         stdcall ui_tab, -1

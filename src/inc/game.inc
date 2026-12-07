@@ -1447,6 +1447,18 @@ proc cast_left_start uses ebx esi edi, btn, label
   .ret: ret
 endp
 
+; ci_held -> eax = the item HELD on the cursor, else 0. The identify cursor (a
+; Tome / Scroll of Identify in the cursor item with cursor mode >= CURMODE_USE,
+; see ui_cursor_item) is not held: a map click only ends it, nothing drops.
+ci_held:
+        mov     eax, [m_base]
+pv      cmp     dword [eax+D2C_CURSORMODE], CURMODE_USE
+        jge     .use
+pv      mov     eax, [eax+D2C_CURSORITEM]
+        ret
+  .use: xor     eax, eax
+        ret
+
 ; cast_gate (ebx = D2Client): CF=1 (logged) if no cast may start now.
 cast_gate:
         cmp     [m_ui_block], 0
@@ -1455,8 +1467,9 @@ cast_gate:
         je      .blocked
         cmp     [m_pmode], 0
         je      .blocked
-pv      cmp     dword [ebx+D2C_CURSORITEM], 0   ; a click on the map would drop it
-        jne     .cursoritem
+        call    ci_held                         ; a click on the map would drop it
+        test    eax, eax
+        jnz     .cursoritem
         clc
         ret
   .blocked:
@@ -2459,14 +2472,14 @@ handle_move:
         je      @f                              ; let the game walk there and pick up / open /
         mov     [m_moving], 0                   ; talk; a stick click (or a stop click) would
         ret                                     ; cancel it. State-driven end: ia_pause_tick
-    @@: mov     eax, [m_base]                   ; item on the cursor -> a map click
-pv      cmp     dword [eax+D2C_CURSORITEM], 0   ; would drop it: no stick walking
-        je      .noci
+    @@: call    ci_held                         ; item on the cursor -> a map click
+        test    eax, eax                        ; would drop it: no stick walking
+        jz      .noci
         mov     [m_moving], 0
         cmp     [m_ci_warned], 0
         jne     .ret
         mov     [m_ci_warned], 1
-pv      stdcall ev, fmt_ev_ci_world, sz_walk, [eax+D2C_CURSORITEM], 0, 0, 0, 0
+        stdcall ev, fmt_ev_ci_world, sz_walk, eax, 0, 0, 0, 0
         ret
   .noci:
         mov     [m_ci_warned], 0

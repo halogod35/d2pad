@@ -158,6 +158,8 @@ D2C_EXPANSION       = 3A04F4h   ; 7A04F4. 1.13c: 119854h. is_expansion 44DCC0 'm
                                 ; + 8 refs vs 119); d2bs ExpCharFlag 0x3A04F4 [high]
 D2C_CURSORITEM      = 3A6ABCh   ; 7A6ABC. 1.13c: 11B834h. 4680A0 'mov eax,[7A6ABC] / ret' (d2bs GetCursorItem
                                 ; 0x680A0); DrawCursor reads it [high]
+D2C_CURSORMODE      = 3A6AF0h   ; 7A6AF0. 1.13c: 11B864h. cursor item mode (1 empty, 4 held, 6 identify, 7/8 no item):
+                                ; DrawCursor 4684EB 'mov eax,[7A6AF0] / cmp eax,6 / jge' before the item cel [high]
 D2C_INV_RECT        = 3BCAA0h   ; 7BCAA0. 1.13c: 10B2F8h. pair (cache) [high]
 D2C_INV_GRID        = 3BCB88h   ; 7BCB88. 1.13c: 10B3E0h. pair; d2bs InventoryLayout 0x3BCB88 [high]
 D2C_BANK_RECT       = 3BCA68h   ; 7BCA68. 1.13c: 10B2C0h. pair [high]
