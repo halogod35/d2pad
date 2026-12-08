@@ -110,7 +110,7 @@ A healthy start looks like this:
 d2pad 1.2.1-dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch 1.13c (module …, log …\d2pad.log)
 ijl11o.dll at …: loaded, exports forwarded
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.60 = 1.13c
-patch: game patch 1.13c: the loaded game DLLs match (PE timestamp + image size) - d2pad active (404 patch values set)
+patch: game patch 1.13c: the loaded game DLLs match (PE timestamp + image size) - d2pad active (412 patch values set)
 XInput: using xinput1_4.dll at …
 ini: …\d2pad.ini applied: 0 setting(s) differ from the built-in defaults, 0 error(s)
 bindings (buttons): A=left_skill  B=skill_2  X=skill_1 …
