@@ -369,6 +369,7 @@ MT_FIGURE     = 102h            ; target type: clickable image (class figure)
 FIGURE_W      = 88              ; class-figure image (Create New Character)
 FIGURE_H      = 184
 SOP_WAITSNAP  = 12              ; script: waitsnap WORD [ms] (the pad's snapped target text starts with WORD)
+MOVE_ECHO_MS  = 80              ; ui_move_echo: a pad cursor move is repeated once after this
 KEY_HOLD_MS   = 100             ; Esc-menu / menu keys are held this long (read on a later frame)
 
 ; ===========================================================================

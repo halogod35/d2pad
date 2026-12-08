@@ -272,6 +272,7 @@ pv      mov     ecx, [ebx+D2C_MOUSEY]
         mov     [m_snap], 0
         stdcall ev, fmt_ev_extmove, eax, ecx, 0, 0, 0, 0
   .cur_ok:
+        call    ui_move_echo                    ; 2nd WM_MOUSEMOVE after a pad move
         call    ui_cursor_item
         call    build_targets
         call    ui_wp_default                   ; waypoint panel opens on the rows
@@ -1427,8 +1428,40 @@ proc cursor_to x, y
         mov     eax, [y]
         mov     [m_cy], eax
         stdcall mouse_msg, WM_MOUSEMOVE, 0
+        mov     eax, [m_now]                    ; ui_move_echo repeats the move once
+        mov     [m_echo_t], eax
+        mov     [m_echo], 1
         ret
 endp
+
+; ui_move_echo: every UI-mode tick (ebx = D2Client). MOVE_ECHO_MS after a pad
+; cursor move (cursor_to) the same WM_MOUSEMOVE is sent once more, at the same
+; spot. The mercenary panel (UI slot 24h) picks the item for its tooltip in the
+; mouse-move handler from the hover state of the frame BEFORE the move, so a
+; single synthetic move showed the previously hovered item: D-pad onto the bow
+; from the armour showed the armour's stats (seen in game on 1.13c, 1.13d and
+; 1.14d, windowed; the tooltip state +11BC38 and its rect +E0EA8 lagged one move
+; behind the cursor). A real mouse sends a stream of moves and never shows it;
+; one more move after a frame has been drawn does the same. The player's own
+; inventory showed the right tooltip either way; the extra move goes to the same
+; position, so no panel sees a hover change and nothing is clicked.
+ui_move_echo:
+        cmp     [m_echo], 0
+        je      .ret
+        mov     eax, [m_now]
+        sub     eax, [m_echo_t]
+        cmp     eax, MOVE_ECHO_MS
+        jb      .ret
+        mov     [m_echo], 0
+pv      mov     eax, [ebx+D2C_MOUSEX]           ; only while the cursor is still where
+        cmp     eax, [m_cx]                     ; the pad put it (a real mouse took over
+        jne     .ret                            ; otherwise and sends its own moves)
+pv      mov     eax, [ebx+D2C_MOUSEY]
+        cmp     eax, [m_cy]
+        jne     .ret
+        stdcall mouse_msg, WM_MOUSEMOVE, 0
+        stdcall ev, fmt_ev_echo, [m_cx], [m_cy], 0, 0, 0, 0
+  .ret: ret
 
 ; mouse_msg(msg, wparam) at m_cx, m_cy
 proc mouse_msg msg, wparam

@@ -1508,6 +1508,7 @@ fmt_ev_uimode_on  db LV,'UI mode ON: cursor (%d,%d), screen %ux%u, hires %u, exp
 fmt_ev_uimode_off db LV,'UI mode OFF: cursor (%d,%d) - pad drives the character again',0
 fmt_ev_extmove  db LV,'ui: cursor moved by the real mouse to (%d,%d) - unsnapped',0
 fmt_ev_esckey   db LV,'ui: Esc menu key %s',0
+fmt_ev_echo   db LV,'ui: cursor move repeated at (%d,%d) (the merc panel tooltip follows the 2nd move)',0
 fmt_ev_hire_pick db 'ui: hire list (list control %08X): A = the list''s own pick (as a click on the highlighted row) - the game hires it or asks Yes / No',0
 fmt_ev_hire_bad db 'ui: hire list: the pick callback does not reference the list variable (%08X, expected %08X) - A sends Enter (logged once)',0
 fmt_ev_escpark  db 'ui: Esc menu open - cursor (%d,%d) parked at (%d,%d), off the menu entries (the game selects the entry under the cursor)',0
@@ -2075,6 +2076,8 @@ m_rel_swallow dd ?                  ; button bits whose release does nothing (ch
 m_chat_prev   dd ?
 m_enter_armed dd ?                  ; an Enter was sent at m_enter_t
 m_enter_t     dd ?
+m_echo        dd ?                  ; ui_move_echo pending (cursor_to)
+m_echo_t      dd ?
 m_hire_bad    dd ?                  ; hire list pick callback signature mismatch logged
 m_rep_t       rd 4                  ; last accepted press of A X Y B (ui_turbo_filter)
 m_turbo_logged dd ?
