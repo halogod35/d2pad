@@ -93,7 +93,7 @@ install: OK (release build) in /home/<you>/Games/diablo2
   d2pad.ini  = defaults
 ```
 
-The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c/1.13d file, or the signed 1.14d copy) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.1.0 && sh uninstall.sh` (or `sh d2pad-1.1.0/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs, and `_orig/`).
+The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c/1.13d file, or the signed 1.14d copy) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.2.0 && sh uninstall.sh` (or `sh d2pad-1.1.0/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs, and `_orig/`).
 
 From a source checkout: `sh scripts/build.sh release`, then `sh scripts/install.sh release ~/Games/diablo2` (see [DEVELOPMENT.md](DEVELOPMENT.md)).
 

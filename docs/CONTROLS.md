@@ -115,7 +115,7 @@ Opens the game's own skill list for the **right hand**. The cursor starts on you
 | **LB** | Switch between the right-hand and left-hand list |
 | Right stick | Free cursor |
 
-The picker follows your bindings: if you rebind X to `skill_3`, X binds F3 here. Only X, Y, RB, RT, and B (with or without LT), and LT+A, bind in the picker.
+The picker follows your bindings: if you rebind X to `skill_3`, X binds F3 here. Only X, Y, RB, RT, B (each with or without LT), and LT+A bind in the picker.
 
 ## Failsafe
 

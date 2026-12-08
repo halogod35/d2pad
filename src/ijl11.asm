@@ -1173,7 +1173,7 @@ fmt_loaded    db '%s loaded: game patch %s (module %08X, log %s)',0
 fmt_orig      db 'ijl11o.dll at %08X: %s',0
 fmt_movie_hook_ok   db 'movie: hooked '
                     db_moviefn
-                    db ' PlayMovie at %08X (start / end logged; A, B or Start skips a playing movie)',0
+                    db ' PlayMovie at %08X (start / end logged; A, B, or Start skips a playing movie)',0
 fmt_movie_hook_nomod db 'movie: ', MOD_D2GFX, ' not loaded - no movie hook (%08X)',0
 fmt_movie_hook_noexp db 'movie: '
                     db_moviefn
@@ -1429,7 +1429,7 @@ sz_t_movie    db 'MOVIE',0
 sz_dev_movie  db 'data\local\video\d2pad-dev-test.bik',0
 sz_dev_sim    db 'dev: simulated Bink loop',0
 fmt_ev_dmovie_ret   db 'dev: movie: PlayMovie (hooked) returned %u',0
-fmt_ev_dmovie_start db 'dev: movie: simulated Bink message loop for up to %u ms (press A, B or Start)',0
+fmt_ev_dmovie_start db 'dev: movie: simulated Bink message loop for up to %u ms (press A, B, or Start)',0
 fmt_ev_dmovie_skip  db 'dev: movie: simulated loop ENDED after %u ms by message %04X wParam %X hwnd %08X (skip requests %u)',0
 fmt_ev_dmovie_end   db 'dev: movie: simulated loop ran out after %u ms, not skipped (skip requests %u)',0
 dm_msg        rd 7

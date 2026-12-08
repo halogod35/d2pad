@@ -26,7 +26,7 @@
 ;   mv_active and logs the end (duration, skips). The bytes are checked first;
 ;   on a mismatch nothing is patched (logged).
 ;   movie_worker (worker, every pad poll, real pad or test script): while
-;   mv_active, a NEW press of A, B or Start posts WM_CHAR(VK_ESCAPE) as a THREAD
+;   mv_active, a NEW press of A, B, or Start posts WM_CHAR(VK_ESCAPE) as a THREAD
 ;   message (hwnd NULL) to the game's main thread. The movie loop sees WM_CHAR and
 ;   stops; DispatchMessage of a NULL-hwnd message does nothing, so no window
 ;   (menu, game, chat box) ever gets that Esc. Logged per press.
