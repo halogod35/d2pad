@@ -15,7 +15,7 @@ d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the 
 - **UI mode** for the inventory, stash, cube, vendor, waypoint, character screen, skill tree, mercenary and quest log. It has a snap cursor, a free cursor, click/sell/transfer and tabs. Shop clicks go one at a time, the pad answers the shop's Yes/No question, and a turbo/repeat filter is built in.
 - **Esc and NPC menus**, the **out-of-game menus**, character select and character creation (including name entry), all on the pad. A, B or Start skip the cinematics.
 - **Skill picker** (LT + Select): bind skills to F1–F11 and set the left skill from the game's own skill list.
-- The hand cursor is hidden in world mode. Back + Start is a failsafe, and the chat box can't trap the pad.
+- The hand cursor is hidden in world mode and in the key-driven menus (NPC menu, Esc menu). Back + Start is a failsafe, and the chat box can't trap the pad.
 - **`d2pad.ini`** handles bindings and tuning, and **`d2pad.log`** has log levels and rotation.
 
 ## Requirements

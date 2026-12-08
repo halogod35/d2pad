@@ -1242,7 +1242,7 @@ fmt_ev_cur_patch db 'cursor: draw patch installed at %08X (', TXT_CLIENT, '+'
 fmt_ev_cur_bad   db 'cursor: ', TXT_CLIENT, '+'
                  dbhex D2C_DRAWCURSOR, 5
                  db ' at %08X does not hold the expected bytes (%08X %08X) - NOT patched, the cursor stays visible',0
-fmt_ev_cur_hidden db LV,'cursor: game cursor HIDDEN (world mode or the NPC menu alone, the pad is the last input; %u draws skipped so far)',0
+fmt_ev_cur_hidden db LV,'cursor: game cursor HIDDEN (world mode, the NPC menu alone or the Esc menu; the pad is the last input; %u draws skipped so far)',0
 fmt_ev_cur_shown db LV,'cursor: game cursor SHOWN - %s (%u draws skipped so far)',0
 fmt_ev_cur_os    db 'cursor: Windows cursor display count of the game thread = %d (%d during the probe); < 0 = no OS arrow over the window',0
 fmt_ev_merc_none db LV,'action: LT+L3 = mercenary inventory: no hireling in the pet list (expansion %u) - the game will ignore the command',0

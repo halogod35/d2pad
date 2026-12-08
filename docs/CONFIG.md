@@ -77,7 +77,7 @@ Defaults (as in the shipped `d2pad.ini`):
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
-| `hide_cursor` | 1 | 0 / 1 | Hide the hand cursor in world mode while you use the pad. 0 = always show it (the game's code is then not patched at all). |
+| `hide_cursor` | 1 | 0 / 1 | Hide the hand cursor in world mode, the NPC menu and the Esc menu while you use the pad. 0 = always show it (the game's code is then not patched at all). |
 | `auto_refill` | 1 | 0 / 1 | Refill emptied belt columns from inventory potions. |
 | `b_hold_binds_f2` | 1 | 0 / 1 | Skill picker, plain B: 1 = tap closes, hold 0.5 s binds B's hotkey (F2 by default); 0 = B closes at once and never binds. |
 | `map_pan` | 1 | 0 / 1 | Hold Select + right stick pans the automap (opens it if closed); the Select release after a pan does not toggle the map. Not with LT held (skill picker) or Start held (failsafe). |

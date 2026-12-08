@@ -17,7 +17,8 @@
 ;     - the feature is on (HIDE_CURSOR_DEFAULT, D2PAD_SHOWCURSOR=1 turns it off
 ;       and then the patch is not even installed);
 ;     - a player unit exists (out of game D2Win draws the menu cursor itself);
-;     - world mode: no whitelisted panel (inventory, stash, Esc menu, ...);
+;     - world mode: no whitelisted panel (inventory, stash, ...), or only the
+;       key-driven menus are open: the NPC menu alone, or the Esc menu;
 ;     - no item on the cursor (the item picture IS the cursor then);
 ;     - the pad has been used this session and the real mouse has not moved
 ;       since the last pad input (same ownership rule as park_cursor).
@@ -151,8 +152,8 @@ cursor_vis_update:
         je      .set
         cmp     [m_ui_active], 0
         je      .world
-        call    cur_npc_menu_only               ; the NPC menu alone is driven by keys
-        test    eax, eax                        ; (Up / Down / Enter): no cursor needed
+        call    cur_npc_menu_only               ; the NPC menu alone or the Esc menu: driven
+        test    eax, eax                        ; by keys (Up / Down / Enter), no cursor needed
         mov     eax, CR_UI
         jz      .set
   .world:
@@ -201,10 +202,18 @@ pv      cmp     dword [ecx+D2C_CURSORITEM], 0
 ; again. Slot 08 itself is not required: UI mode ends one tick after its panel
 ; closes (the key goes in synchronously), and in that gap the table already
 ; shows no navigable panel - without this the cursor flashed for a frame.
+; The Esc menu (UI slot 09, with its Options submenus) also gives eax = 1 whatever
+; is open under it: it is on top, takes every pad key, and is driven by Up / Down /
+; Enter too. Its cursor is parked in the screen corner when it opens (ui_escmenu),
+; which the user saw as a stray cursor at the top left; now it is not drawn while
+; the pad drives the menu (a real mouse move shows it again, as in world mode).
 ; Clobbers ecx, edx.
 cur_npc_menu_only:
         push    ebx
         mov     ebx, [m_base]
+        mov     eax, 1
+pv      cmp     dword [ebx+D2C_UI_ESCMENU], 0
+        jne     .ret
         xor     eax, eax
         xor     ecx, ecx
   .l:   cmp     ecx, UI_NPCMENU
