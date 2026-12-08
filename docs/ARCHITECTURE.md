@@ -145,7 +145,7 @@ It then copies the row's values and texts (`pc_vals`, `pc_texts`, `pc_one_exe`, 
 The first log lines name the result:
 
 ```
-d2pad 1.2.1-dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch 1.13d (module …, log …\d2pad.log)
+d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (release build 2026-12-08) loaded: game patch 1.13d (module …, log …\d2pad.log)
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.64 = 1.13d
 patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (412 patch values set)
 ```
@@ -153,7 +153,7 @@ patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) 
 When no row matches, the worker logs the closest mismatch and one clear line, and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data, and the sentinels stay where they are (that code never runs). The proxy exports keep forwarding to `ijl11o.dll`.
 
 ```
-d2pad 1.2.1-dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07) loaded: game patch unknown (module …)
+d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (release build 2026-12-08) loaded: game patch unknown (module …)
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 0.0.0.0 = unknown patch
 patch: D2Win.dll: PE timestamp 00000000, image size 00000000; 1.13c expects 4B95C21D, 000CF000 (0 = not loaded)
 d2pad: the game is a different or unknown version (d2pad supports 1.13c, 1.13d, 1.14d) - d2pad disabled (no hooks, no pad input). The game runs normally.
@@ -173,7 +173,7 @@ A Game.exe of a supported patch with a foreign module logs `d2pad: Game.exe is 1
 
 `fasm -d PATCH=113c` (`sh scripts/build.sh --patch 113c`) builds the same source for one patch only: the symbols are that patch's plain values, `pv` records nothing, the table holds one row, and the DLL stays inactive in every other patch. It is a developer tool and the oracle for the all-patches build: `tests/check_patchvals.py` takes the all-patches DLL, rewrites it for patch P exactly as `pt_apply` does, and compares it with the one-patch DLL for P. Everything outside `.d2pt` (code, data, imports, exports, base relocations) must be byte-identical, so the DLL that runs in game P is the DLL built for P alone. `sh scripts/build.sh check` runs this for release and dev; `tests/stage.sh` also lets the dev DLL rewrite itself in a test process (`D2PAD_PATCH=<p>`, `D2PAD_DUMP_TEXT`) and compares that `.text` with the one-patch build's. A line that uses a patch value without `pv` shows up there as a difference; a `pv` line without one stops the build.
 
-**Installer.** `install.sh` / `install.cmd` identify the game by the SHA-256 of D2Win.dll (Game.exe when there is none, as in 1.14d), print the patch, refuse an unknown game before changing anything, and install the one `ijl11.dll`. The DLL lists its patches in its version string (`d2pad 1.2.1-dev for 1.13c, 1.13d, 1.14d (...)`), and the installer checks that the game's patch is in that list (older one-patch DLLs and `bin/<patch>/` packages still install on their patch).
+**Installer.** `install.sh` / `install.cmd` identify the game by the SHA-256 of D2Win.dll (Game.exe when there is none, as in 1.14d), print the patch, refuse an unknown game before changing anything, and install the one `ijl11.dll`. The DLL lists its patches in its version string (`d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (...)`), and the installer checks that the game's patch is in that list (older one-patch DLLs and `bin/<patch>/` packages still install on their patch).
 
 ### 1.14d: one executable
 

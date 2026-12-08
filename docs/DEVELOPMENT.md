@@ -29,7 +29,7 @@ sh scripts/build.sh                                          # fasm on the PATH 
 | `sh scripts/build.sh check` | release + dev + every one-patch build | then `tests/check_patchvals.py` (Python 3): the all-patches DLL, rewritten for each patch, must equal that patch's one-patch DLL |
 | `sh scripts/build.sh --patch 113d release` | `build/113d/release/ijl11.dll` | A DLL for that patch only, with plain values: developer tool and oracle (`PATCH=113d` works too; `--patch` may repeat; `--patch each` = one per patch file; `--patch all` = the default) |
 
-fasm gets `-d DEV=0|1 -d BUILD_YMD=yyyymmdd -d PATCH=all|<patch>`. The date and the supported patches are part of the version string (`d2pad 1.2.1-dev for 1.13c, 1.13d, 1.14d (release build 2026-12-07)`); set `BUILD_YMD` to rebuild a given day. A bare `fasm ijl11.asm` (in `src/`) gives an all-patches dev build with date 0.
+fasm gets `-d DEV=0|1 -d BUILD_YMD=yyyymmdd -d PATCH=all|<patch>`. The date and the supported patches are part of the version string (`d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (release build 2026-12-08)`); set `BUILD_YMD` to rebuild a given day. A bare `fasm ijl11.asm` (in `src/`) gives an all-patches dev build with date 0.
 
 **The patch table is generated.** `src/inc/patch_tab.inc` comes from `src/patch/*.inc` through `python scripts/gen_patchtab.py` and is committed, so fasm alone can build. Run the generator after every change to a patch file; `build.sh` compares the patch files' SHA-256 with the hashes in the table's header and refuses a stale table (`python scripts/gen_patchtab.py --check` reports the same).
 

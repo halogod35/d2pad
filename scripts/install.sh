@@ -48,7 +48,7 @@ sha() {
 is_proxy() { grep -q "ijl11 proxy" "$1" 2>/dev/null; }   # string only present in d2pad
 is_orig() { h="$(sha "$1")"; for o in $ORIG_SHAS; do [ "$h" = "$o" ] && return 0; done; return 1; }
 # dll_patches DLL -> the game patches a d2pad build supports, space-separated (its version
-# string: "d2pad 1.2.0 for 1.13c, 1.13d, 1.14d (..." or "... for 1.13d (..."; builds
+# string: "d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (..." or "... for 1.13d (..."; builds
 # before that name no patch and are all 1.13c)
 dll_patches() {
     v="$(grep -a -o 'd2pad [0-9][0-9A-Za-z.+-]* for [0-9][0-9a-z., ]* (' "$1" 2>/dev/null | head -n 1)"

@@ -29,13 +29,13 @@ d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the 
 
 ## Install
 
-Download the latest `d2pad-<version>.zip` from the releases page (below: `d2pad-1.2.0`).
+Download the latest `d2pad-<version>.zip` from the releases page (below: `d2pad-1.2.1`).
 
 ### Windows
 
 1. Close the game.
-2. Unzip so the `d2pad-1.2.0` folder sits **inside** the Diablo II folder, next to `Game.exe`.
-3. Run `d2pad-1.2.0\install.cmd` (or `sh install.sh` in that folder from Git Bash). It backs up the original `ijl11.dll` to `_orig\`, installs d2pad, and creates `d2pad.ini` if you don't have one. It ends with `install: OK`.
+2. Unzip so the `d2pad-1.2.1` folder sits **inside** the Diablo II folder, next to `Game.exe`.
+3. Run `d2pad-1.2.1\install.cmd` (or `sh install.sh` in that folder from Git Bash). It backs up the original `ijl11.dll` to `_orig\`, installs d2pad, and creates `d2pad.ini` if you don't have one. It ends with `install: OK`.
 4. Connect the pad and start the game.
 
 Uninstall: `uninstall.cmd` (or `sh uninstall.sh`), with the game closed.
@@ -43,8 +43,8 @@ Uninstall: `uninstall.cmd` (or `sh uninstall.sh`), with the game closed.
 ### Linux (Lutris + Proton 7)
 
 1. Add the game to Lutris (runner Wine, executable `Game.exe`, arguments `-w`) and select **Proton 7** as the Wine version. On Arch, install `sdl2-compat`.
-2. Unzip the package inside the game folder, then, with the game closed: `cd d2pad-1.2.0 && sh install.sh` (or `sh d2pad-1.2.0/install.sh` from the game folder). Keep the package files in their own folder; don't copy them into the game folder.
-3. Start the game from Lutris. `d2pad.log` in the game folder starts with `d2pad 1.2.0`.
+2. Unzip the package inside the game folder, then, with the game closed: `cd d2pad-1.2.1 && sh install.sh` (or `sh d2pad-1.2.1/install.sh` from the game folder). Keep the package files in their own folder; don't copy them into the game folder.
+3. Start the game from Lutris. `d2pad.log` in the game folder starts with `d2pad 1.2.1`.
 
 Keep the game folder **outside** the Wine prefix and use one prefix per Proton version; back up `save/` before switching Proton versions. Proton Experimental / Hotfix fail with the game inside the prefix, and Arch's system Wine 11 and wine-ge-8 are known **not** to work (the unmodified game already crashes at start-up there). See [docs/LINUX.md](docs/LINUX.md) for the full setup, the controller in X-input mode (USB, or Bluetooth with `xpadneo`), and troubleshooting.
 
