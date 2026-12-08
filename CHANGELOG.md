@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+Planned as **1.2.1** (not released yet). Development builds are labelled `1.2.1-dev`.
+
+- **Fix: A did not hire a mercenary** (Greiz in Act 2; the same list at Kashya, Asheara and Qual-Kehk). In the "Hire which Mercenary?" list the D-pad moved the highlight, but A sent Enter, which the game's list does not take as a choice: it moves the highlight to Cancel (a second Enter closes the list). The game hires only on a click on a row: the list's pick callback reads the highlighted row and then shows "This Mercenary will replace your current one. Yes / No" (or hires at once without a mercenary). A on the hire list now calls that same callback on the game's thread, so A hires the highlighted mercenary; A / B then answer the Yes / No (Yes = hire, B = No, back to the list) and B closes the list. Two new patch values: the list (`D2C_HIRE_LIST`: 1.13c D2Client +11977B, 1.13d +1018F3, 1.14d Game.exe 7C0D83) and its pick callback (`D2C_HIRE_PICK`: +47860, +79D80, 4B3660); d2pad compares the callback's own reference to the list before each call and falls back to Enter if it does not match. Tested on 1.13c, 1.13d and 1.14d at 640x480 and 800x600 (real hires at Greiz on all three, at Kashya on 1.13c); log line `ui: hire list (…): A = the list's own pick …`.
+
 ## 1.2.0 (2026-12-07)
 
 More game patches: d2pad now supports Diablo II LoD **1.13c, 1.13d and 1.14d with one `ijl11.dll`**, tested in game on all three. Nothing changes for 1.13c players apart from the start-up check.

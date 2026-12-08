@@ -340,6 +340,9 @@ pv      cmp     dword [ebx+D2C_UI_ESCMENU], 0
         stdcall ev, fmt_ev_esckey, edx, 0, 0, 0, 0, 0
   .btn: test    [m_pressed], BTN_A
         jz      @f
+        call    hire_pick                       ; the mercenary hire list takes A itself
+        test    eax, eax
+        jnz     @f
         call    enter_allowed                   ; never a 2nd Enter that opens chat
         test    eax, eax
         jz      @f
@@ -350,6 +353,49 @@ pv      cmp     dword [ebx+D2C_UI_ESCMENU], 0
         stdcall ev, fmt_ev_esckey, sz_esc_esc, 0, 0, 0, 0, 0
         stdcall key_hold, VK_ESCAPE, KEY_HOLD_MS
     @@: ret
+
+; ---------------------------------------------------------------------------
+; hire_pick (ebx = D2Client) -> eax = 1 if A was used on the mercenary hire list.
+; Greiz / Kashya / Asheara / Qual-Kehk's "Hire which Mercenary?" list is a list
+; control of its own over the NPC menu (UI slot 08 stays set, so the pad drives it
+; with the NPC-menu keys). Up / Down move its highlight, but Enter does not pick
+; the highlighted row: it moves the highlight to Cancel (seen in game; a second
+; Enter then closes the list), so A = Enter could never hire. A mouse click on a
+; row calls the list's pick callback (D2C_HIRE_PICK), which reads the highlighted
+; row from the list itself and then shows the game's "This Mercenary will replace
+; your current one" Yes / No (answered with the NPC-menu keys: A = Enter, B = Esc
+; = No) or hires at once. So A calls that callback on this (the game's main)
+; thread, exactly what the click does. Before every call the callback's own
+; reference to the list variable is compared with D2C_HIRE_LIST; on a mismatch A
+; falls back to Enter (logged once).
+hire_pick:
+pv      cmp     dword [ebx+D2C_UI_ESCMENU], 0   ; the real Esc menu is on top: not here
+        jne     .no
+pv      mov     ecx, [ebx+D2C_HIRE_LIST]
+        test    ecx, ecx
+        jz      .no                             ; no hire list
+pv      lea     edx, [ebx+D2C_HIRE_LIST]
+pv      lea     eax, [ebx+D2C_HIRE_PICK_OP]
+        cmp     [eax], edx
+        jne     .bad
+pv      lea     eax, [ebx+D2C_HIRE_PICK]
+        push    eax
+        stdcall ev, fmt_ev_hire_pick, ecx, 0, 0, 0, 0, 0
+        pop     eax
+        push    ebx esi edi ebp
+        call    eax                             ; no arguments; eax / ecx / edx clobbered
+        pop     ebp edi esi ebx
+        mov     eax, [m_now]                    ; the Yes / No that may follow takes
+        mov     [m_enter_t], eax                ; Enter only after ENTER_GAP_MS: a
+        mov     [m_enter_armed], 1              ; turbo A must not answer it at once
+        mov     eax, 1
+        ret
+  .bad: cmp     [m_hire_bad], 0
+        jne     .no
+        mov     [m_hire_bad], 1
+        stdcall ev, fmt_ev_hire_bad, dword [eax], edx, 0, 0, 0, 0
+  .no:  xor     eax, eax
+        ret
 
 ; ---------------------------------------------------------------------------
 ; the game's in-game Yes/No confirm over the shop / trade screen.

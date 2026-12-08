@@ -66,6 +66,8 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 | **B** | Back / close (Esc) |
 | Start | Close the Esc menu |
 
+**Hiring a mercenary** (Greiz, Kashya, Asheara, Qual-Kehk: Hire): D-pad Up / Down moves through the "Hire which Mercenary?" list, **A** hires the highlighted one (the same as clicking its row), then the game asks "This Mercenary will replace your current one": **A** = Yes, **B** = No. **B** closes the list.
+
 **Chat box.** In game, Enter opens the chat line. d2pad itself only sends Enter in the Esc and NPC menus (A), and if the chat line still opens right after such an Enter, d2pad closes it again. Whenever the chat line is open, **B or Start closes it** (whatever they are bound to); while it is open the game ignores its hotkeys, so L3/R3/Select do nothing.
 
 ## Out-of-game menus (main menu, character select, character creation)

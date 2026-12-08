@@ -151,6 +151,13 @@ D2C_NPC_SPEECH      = 3BF1C0h   ; 7BF1C0. 1.13c: 113A80h. 1 while an NPC speech 
                                 ; set by the speech starters 4A10E0 / 4A1320, cleared by the per-frame draw
                                 ; 4A0E70 when the text ends, read by the Esc skip 4A08C0; 8/8 code sites as in
                                 ; 1.13c. In game: 0 / 1 / 0 around Tyrael's speech (snapdiff) [high]
+D2C_HIRE_LIST       = 3C0D83h   ; 7C0D83. 1.13c: 11977Bh. dd (unaligned): the hire list's list control, 0 = none.
+                                ; Read by the pick callback 4B3660 (vtable +2Ch / +34h) and deleted + zeroed
+                                ; by the hire packet builder 4B1E80 (as 1.13c +46C00) [high]
+D2C_HIRE_PICK       = 0B3660h   ; 4B3660. 1.13c: 047860h. hire list pick callback, no args: PlaySound 4B9A00, index
+                                ; [7C0C60] = vtable +2Ch, then Yes/No 4B3610 or the packet 36h builder 4B1E80
+                                ; (its only other caller is the Yes answer 4B2E92) [high]
+D2C_HIRE_PICK_OP    = 0B3672h   ; 4B3672. 1.13c: 047875h. operand of 'mov ecx,[7C0D83]' at 4B3670 [high]
 ; --- screen / inventory layout (cache 4835B0 = 1.13c +908C0, same call order) ---
 D2C_SCREEN_W        = 31146Ch   ; 71146C. 1.13c: 0DBC48h. pair: UnitTestSelect / picker; d2bs + LF 0x31146C [high]
 D2C_SCREEN_H        = 311470h   ; 711470. 1.13c: 0DBC4Ch. d2bs ScreenSizeY 0x311470; '-31h' HUD limit users [high]

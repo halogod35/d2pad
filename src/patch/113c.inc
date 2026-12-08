@@ -133,6 +133,15 @@ D2C_TRADE_NPC       = 11971Dh   ; dd (unaligned) id of the NPC traded with; +4 =
 D2C_NPC_SPEECH      = 113A80h   ; 1 while an NPC speech text shows (UI\text.cpp): set by the speech starters
                                 ; +7CFC0 / +7D3C0 (with the text's +16h flag), cleared by the per-frame text
                                 ; draw +7EA90 when the text ends, read by the Esc skip +7E6E0. disasm
+D2C_HIRE_LIST       = 11977Bh   ; dd (unaligned): the mercenary hire list's list control (C++ object, ctor +67F20,
+                                ; 0 while no hire list shows). Created at +4961E with the pick callback
+                                ; D2C_HIRE_PICK; zeroed wherever the list is deleted (e.g. +46C56, +4782E). disasm
+D2C_HIRE_PICK       = 047860h   ; the hire list's pick callback (a click on a row): sound, index = list vtable
+                                ; +2Ch (the highlighted row) -> [+119654], then the 'replace your current one'
+                                ; Yes/No (+47810) or the hire packet 36h (+46C00). No arguments, no register
+                                ; input, returns eax 0. disasm (packet 36h builder +46C00 and its 2 callers)
+D2C_HIRE_PICK_OP    = 047875h   ; D2C_HIRE_PICK+15h: the address operand of its 'mov ecx,[base+D2C_HIRE_LIST]'
+                                ; (d2pad checks it before every call)
 ; --- screen / inventory layout (cache filled by +408C0 from inventory.txt) ---
 D2C_SCREEN_W        = 0DBC48h   ; 640 / 800. BH ScreenSizeX
 D2C_SCREEN_H        = 0DBC4Ch   ; 480 / 600. BH ScreenSizeY
