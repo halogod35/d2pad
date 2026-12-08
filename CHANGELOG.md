@@ -1,8 +1,6 @@
 # Changelog
 
-## [Unreleased]
-
-Planned as **1.2.0** (not released yet). Development builds are labelled `1.2.0-dev`.
+## 1.2.0 (2026-12-07)
 
 More game patches: d2pad now supports Diablo II LoD **1.13c, 1.13d and 1.14d with one `ijl11.dll`**, tested in game on all three. Nothing changes for 1.13c players apart from the start-up check.
 
