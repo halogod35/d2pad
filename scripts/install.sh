@@ -171,7 +171,7 @@ else
     LAYOUT=source1; HAVE="$(cd "$HERE/../build" 2>/dev/null && for d in */; do [ -f "$d$MODE/ijl11.dll" ] && printf "%s " "$(dll_patches "$d$MODE/ijl11.dll")"; done; true)"
 fi
 [ -n "$PATCH" ] || die "unknown Diablo II version in $GAME -$PATCH_HOW
-  (SHA256 of the files above; d2pad knows the original Blizzard files of 1.13c, 1.13d and 1.14d).
+  (SHA256 of the files above; d2pad knows the original Blizzard files of 1.13c, 1.13d, and 1.14d).
   d2pad here supports: ${HAVE:-nothing}. Nothing was changed."
 echo "install: game patch $PATCH ($PATCH_HOW)"
 case "$LAYOUT" in

@@ -9,8 +9,8 @@ rem GAME_DIR = the Diablo II folder (with Game.exe). Default: found automaticall
 rem the folder above this script's folder (unzip the d2pad folder INSIDE the game
 rem folder; also one level higher, for an unzip tool that added a second folder),
 rem else the current folder or the one above it. Identifies the game's patch by the
-rem SHA256 of D2Win.dll (Game.exe without one), prints it and installs the release
-rem build: ijl11.dll next to this script (release package: one DLL for 1.13c, 1.13d
+rem SHA256 of D2Win.dll (Game.exe without one), prints it, and installs the release
+rem build: ijl11.dll next to this script (release package: one DLL for 1.13c, 1.13d,
 rem and 1.14d), else bin\<patch>\ijl11.dll (1.2.0 development packages, one per patch),
 rem else ..\build\release\ijl11.dll, else ..\build\<patch>\release\ijl11.dll (source
 rem tree). An unknown patch, or one the DLL does not support, is refused before
@@ -31,7 +31,7 @@ set "HOW=given on the command line"
 if not defined GAME for %%D in ("%HERE%\.." "%HERE%\..\.." "%CD%" "%CD%\.." "%HERE%") do if not defined GAME if exist "%%~D\Game.exe" for %%I in ("%%~D") do set "GAME=%%~fI"& set "HOW=found automatically"
 if not defined GAME (
   echo install: ERROR: Game.exe not found.
-  echo   Looked in the folder above "%HERE%", the one above that, "%CD%" and its parent.
+  echo   Looked in the folder above "%HERE%", the one above that, "%CD%", and its parent.
   echo   Unzip the d2pad package INSIDE the Diablo II folder ^(next to Game.exe^) and run
   echo   install.cmd from the d2pad folder, or pass the game folder:
   echo       install.cmd "C:\path\to\Diablo II"
@@ -60,7 +60,7 @@ if "!PFILE!"=="Game.exe" (
 )
 if not defined PATCH (
   echo install: ERROR: unknown Diablo II version in "%GAME%" - !PFILE! SHA256 !PH!
-  echo   d2pad knows the original Blizzard files of 1.13c, 1.13d and 1.14d. Nothing was changed.
+  echo   d2pad knows the original Blizzard files of 1.13c, 1.13d, and 1.14d. Nothing was changed.
   exit /b 1
 )
 echo install: game patch !PATCH! ^(!PFILE! SHA256 !PH!^)

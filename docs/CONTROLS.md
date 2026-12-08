@@ -2,9 +2,9 @@
 
 The default button layout of d2pad. Everything in world mode can be remapped in `d2pad.ini` (see [CONFIG.md](CONFIG.md)).
 
-**Button names are Xbox names, by position:** A = bottom, B = right, X = left, Y = top, Select = Back/View. The 8BitDo N30 Pro has Nintendo labels, so its printed **B** is A here, **A** is B, **Y** is X and **X** is Y.
+**Button names are Xbox names, by position:** A = bottom, B = right, X = left, Y = top, Select = Back/View. The 8BitDo N30 Pro has Nintendo labels, so its printed **B** is A here, **A** is B, **Y** is X, and **X** is Y.
 
-Two modes switch automatically: **world mode** (walking and fighting) and **UI mode** (a panel, the Esc menu, an NPC menu or the skill picker is open). Out of game, the pad drives the menus.
+Two modes switch automatically: **world mode** (walking and fighting) and **UI mode** (a panel, the Esc menu, an NPC menu, or the skill picker is open). Out of game, the pad drives the menus.
 
 All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](CONFIG.md#bindings)). The tables show the defaults.
 
@@ -36,7 +36,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 
 | Input | Action |
 |---|---|
-| D-pad / left stick | Jump the cursor to the next cell, item, slot or button in that direction (repeats when held) |
+| D-pad / left stick | Jump the cursor to the next cell, item, slot, or button in that direction (repeats when held) |
 | Right stick | Move the cursor freely |
 | **A** | Left click (pick up / place / buy / use a button) |
 | **X** | Right click (use or drink an item, e.g. a potion or scroll) |
@@ -45,13 +45,13 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 | **LB / RB** | Previous / next tab (stash pages, vendor tabs, skill-tree pages, waypoint acts); swap weapons if the panel has no tabs |
 | L3, R3, Select, Start | Keep their bindings, but only for panel actions (inventory, character, skill tree, merc, automap, menu, skill picker); e.g. R3 closes the inventory again |
 
-- **Turbo / repeat filter.** In a panel, a press of A, X, Y or B that comes sooner than `repeat_min_ms` (150 ms) after the last accepted press of the same button is ignored, so a turbo button or key bounce can't flood the game.
-- **One shop click at a time.** In the vendor, trade, stash and cube panels d2pad sends one A/X/Y click and then waits until the game shows its result (gold changed, the item on the cursor changed, the shop's transaction finished; at most 1.5 s) before it sends the next one. Holding turbo on a vendor item therefore buys at the speed the game confirms, and the log says `shop: click held until the transaction completes …` once.
-- **Automap / Select in the shop, stash or cube does nothing**, exactly like Tab on the keyboard there (the game allows only a few hotkeys while those panels are open; the log says `game input gate 2`).
+- **Turbo / repeat filter.** In a panel, a press of A, X, Y, or B that comes sooner than `repeat_min_ms` (150 ms) after the last accepted press of the same button is ignored, so a turbo button or key bounce can't flood the game.
+- **One shop click at a time.** In the vendor, trade, stash, and cube panels d2pad sends one A/X/Y click and then waits until the game shows its result (gold changed, the item on the cursor changed, the shop's transaction finished; at most 1.5 s) before it sends the next one. Holding turbo on a vendor item therefore buys at the speed the game confirms, and the log says `shop: click held until the transaction completes …` once.
+- **Automap / Select in the shop, stash, or cube does nothing**, exactly like Tab on the keyboard there (the game allows only a few hotkeys while those panels are open; the log says `game input gate 2`).
 - The belt is reachable from the inventory: D-pad down to the belt row, Up opens the expanded belt rows.
 - With unspent stat points, the character screen's four **+** buttons are targets; A adds one point.
-- **Identify.** X on a Tome or Scroll of Identify brings up the game's identify cursor. The D-pad then moves it over the items as usual (every row, the top row included) and **A** identifies the item under it. **B** ends the identify cursor without using it (d2pad right-clicks the empty inventory background, so nothing under the cursor is used), Y does nothing meanwhile. If the panel is closed with the identify cursor still up, the first walk, cast or interact in the world ends it, as a map click does.
-- **Horadric Cube:** the grid, the **Transmute** button (D-pad down from the grid) and the **close** button are targets; Y moves items between the cube and the inventory. The mercenary screen's close button is a target too.
+- **Identify.** X on a Tome or Scroll of Identify brings up the game's identify cursor. The D-pad then moves it over the items as usual (every row, the top row included) and **A** identifies the item under it. **B** ends the identify cursor without using it (d2pad right-clicks the empty inventory background, so nothing under the cursor is used), Y does nothing meanwhile. If the panel is closed with the identify cursor still up, the first walk, cast, or interact in the world ends it, as a map click does.
+- **Horadric Cube:** the grid, the **Transmute** button (D-pad down from the grid), and the **close** button are targets; Y moves items between the cube and the inventory. The mercenary screen's close button is a target too.
 - The waypoint panel opens with the cursor on your current area's row.
 
 **The shop's Yes/No question.** A *left* click (A) on a vendor item makes the game ask "Buy … ? Yes / No" (X = right click buys without asking). While that question is open the pad only drives it: D-pad Up/Down moves the highlight, **A** answers with the highlighted line (Yes first), **B** = No. Holding turbo A on an item therefore buys one at a time: click, Yes, click, Yes … (the log shows `ui: shop Yes/No prompt open` / `closed … answered by A`).
@@ -76,13 +76,13 @@ This layout is fixed.
 
 | Input | Action |
 |---|---|
-| D-pad / left stick | Move to the next button, character slot or class figure |
+| D-pad / left stick | Move to the next button, character slot, or class figure |
 | Right stick | Free cursor |
 | **A** | Click |
 | **B** | Back (Esc). Ignored on the main menu, where Esc would quit the game |
 | **Start** (on release) | The screen's OK button, else Enter |
 | **LB / RB** | Character select: scroll the list by one page (4 rows) |
-| A / B / Start on a movie or splash | Skip it (the intro, the act movies and the Cinematics menu; the button is not passed on to the screen behind) |
+| A / B / Start on a movie or splash | Skip it (the intro, the act movies, and the Cinematics menu; the button is not passed on to the screen behind) |
 | **Back + Start, hold 1 s** | Menu failsafe: reset d2pad's menu state (nothing is clicked) |
 
 ## Name entry (Create New Character, while the name box has focus)
@@ -115,7 +115,7 @@ Opens the game's own skill list for the **right hand**. The cursor starts on you
 | **LB** | Switch between the right-hand and left-hand list |
 | Right stick | Free cursor |
 
-The picker follows your bindings: if you rebind X to `skill_3`, X binds F3 here. Only X, Y, RB, RT and B (with or without LT), and LT+A, bind in the picker.
+The picker follows your bindings: if you rebind X to `skill_3`, X binds F3 here. Only X, Y, RB, RT, and B (with or without LT), and LT+A, bind in the picker.
 
 ## Failsafe
 
@@ -130,14 +130,14 @@ Neither Esc nor the automap fires when you let go. The log shows `FAILSAFE: …`
 ## How the features work
 
 - **Auto-target.** Outside town, a skill button aims at the nearest live hostile monster within `auto_target_range` (15 subtiles) inside ±`cone_degrees` (45°) of the direction you face (the last left-stick direction). A monster right next to you (3 subtiles) counts from any side. If nothing is in that cone, the nearest live hostile in any direction within range is taken. With no target at all the skill is cast in place at a point a few steps ahead (you stand still, you never walk). The right stick overrides it with a manual aim point.
-- **Target lock.** While you hold a skill button, the monster it picked first stays the target, even if another one comes closer, until it dies, disappears or gets farther than range × `lock_range_factor` (22.5 subtiles). Then, still holding, it locks the **nearest** live hostile around you at once (any side; if you are pushing the left stick, the cone in that direction first) and keeps casting. Crossing into another area mid-fight keeps the held skill going. A dead monster is dropped from the lock on the next click (its corpse is never a target), and releasing the button never walks you anywhere.
-- **Interact.** The nearest item, chest, shrine, door, portal, well, stash, waypoint, exit or talkable NPC within `interact_range` (5 subtiles), preferring what is in front of you, is highlighted: the game shows its name or outline itself. A runs there and uses it. If a hostile monster is within `combat_priority_range` (5), A attacks instead. An item you can't pick up (inventory full) is skipped for 10 s.
+- **Target lock.** While you hold a skill button, the monster it picked first stays the target, even if another one comes closer, until it dies, disappears, or gets farther than range × `lock_range_factor` (22.5 subtiles). Then, still holding, it locks the **nearest** live hostile around you at once (any side; if you are pushing the left stick, the cone in that direction first) and keeps casting. Crossing into another area mid-fight keeps the held skill going. A dead monster is dropped from the lock on the next click (its corpse is never a target), and releasing the button never walks you anywhere.
+- **Interact.** The nearest item, chest, shrine, door, portal, well, stash, waypoint, exit, or talkable NPC within `interact_range` (5 subtiles), preferring what is in front of you, is highlighted: the game shows its name or outline itself. A runs there and uses it. If a hostile monster is within `combat_priority_range` (5), A attacks instead. An item you can't pick up (inventory full) is skipped for 10 s.
 - **Your corpse.** After a death your corpse is highlighted like an item when you come near it (`<name>'s Corpse`), and A retrieves it, even with monsters close, because your gear is on it. Other players' corpses are never highlighted.
 - **Panning the automap.** Hold Select and move the right stick: the automap view moves that way (faster the further you push). If the map is closed it opens first. Letting go of Select after a pan does not close the map; a plain tap of Select still toggles it. The game centres the map on you again each time it opens. Same as the arrow keys on the keyboard, in finer steps. Off with `map_pan = 0`.
 - **Picking one item from a pile.** Hold LB: the game shows the item labels. Flick the right stick up / down / left / right and the highlight jumps to the nearest label in that direction (hold the stick to keep stepping); the cursor sits on that label, so the game itself highlights it. A picks up exactly that item. Let go of LB to leave. d2pad reads the label positions from the game's own label layout, so this also works in a pile where the labels are stacked.
 - **Mercenary potions.** LT + D-pad gives the potion of that belt column to your mercenary, exactly like Shift + the belt key. The game only lets a mercenary drink healing and rejuvenation potions; with no living mercenary or an empty column nothing is sent (the log says why).
-- **Auto-refill.** When you drink a potion from a belt column, d2pad moves a matching potion from your inventory into the belt, the same way Shift+click does. It never takes from the stash or cube, and doesn't act while you trade, use the stash/cube/NPC menu/Esc menu, hold an item on the cursor or are dead. If you take a belt potion out by hand, that column is left alone until you drink from it again. The game's server picks the exact box. Turn it off with `auto_refill = 0`.
-- **Cursor hiding.** In world mode the game's hand cursor is not drawn while the pad is the input you used last. It comes back for panels, for an item on the cursor, and as soon as the real mouse moves. Names, outlines and monster life bars still show. Turn it off with `hide_cursor = 0`.
+- **Auto-refill.** When you drink a potion from a belt column, d2pad moves a matching potion from your inventory into the belt, the same way Shift+click does. It never takes from the stash or cube, and doesn't act while you trade, use the stash/cube/NPC menu/Esc menu, hold an item on the cursor, or are dead. If you take a belt potion out by hand, that column is left alone until you drink from it again. The game's server picks the exact box. Turn it off with `auto_refill = 0`.
+- **Cursor hiding.** In world mode the game's hand cursor is not drawn while the pad is the input you used last. It comes back for panels, for an item on the cursor, and as soon as the real mouse moves. Names, outlines, and monster life bars still show. Turn it off with `hide_cursor = 0`.
 - **The real mouse and keyboard keep working.** A real mouse move takes the cursor back until the next pad input.
 - **Crash safety.** If the game window goes away, d2pad's thread stops; if the game's main thread has ended but the process is still running 2 s later, d2pad ends the process, so a crashed game never hangs around.
 
@@ -145,7 +145,7 @@ Neither Esc nor the automap fires when you let go. The log shows `FAILSAFE: …`
 
 1. **Bind your skills with the picker.** Press **LT + Select**, move to a skill, press the button you want it on (X = F1, LT+X = F6, …). The game draws the F-key label on the icon. Press **A** on your main attack to make it your left skill (that's what A casts). B closes.
 2. **F9/F10/F11 labels.** Binding and casting F9/F10/F11 (LT+RB, LT+RT, LT+A) works without a key, but the game only draws their icon labels if a key is bound to *Skill 9* / *Skill 10* / *Skill 11* in **Options → Configure Controls**. Bind any keys there if you want the labels; it's cosmetic.
-3. **Town Portal on LT+A.** With a Tome of Town Portal (or TP scrolls) in your inventory, the game lists *Town Portal* in its skill list. Open the picker (LT+Select), move to the Town Portal icon and press **LT+A**: it is now on F11, and LT+A opens a portal outside town. There is also an optional action `town_portal` that uses the tome/scroll directly without a skill slot; it is not bound by default, bind it yourself if you want it.
+3. **Town Portal on LT+A.** With a Tome of Town Portal (or TP scrolls) in your inventory, the game lists *Town Portal* in its skill list. Open the picker (LT+Select), move to the Town Portal icon, and press **LT+A**: it is now on F11, and LT+A opens a portal outside town. There is also an optional action `town_portal` that uses the tome/scroll directly without a skill slot; it is not bound by default, bind it yourself if you want it.
 4. **One skill per hotkey.** The game removes a skill from its old hotkey when you bind it to another one. That's game behaviour, not d2pad.
 5. **Paladin auras.** Put your attack (e.g. Zeal, Sacrifice) on the **left** hand with A in the picker, and your aura on an F-key button. Pressing the aura's button only selects it, so the aura stays on while you attack with **A** (A never changes your skills). Pressing a button whose skill is a right-hand attack replaces the aura, as in the base game; press the aura's button again afterwards.
 6. **Warcries** (Howl, Shout, Battle Orders) are cast like any other skill, not just selected.

@@ -5,8 +5,8 @@ The shipped file is [`config/d2pad.ini`](../config/d2pad.ini); every value in it
 `d2pad.ini` sits in the game folder next to `ijl11.dll` and is read once at game start: **restart the game after a change**.
 
 - Section and key names ignore case; `;` starts a comment, also after a value.
-- A missing file, section or key means the built-in default. **The shipped `d2pad.ini` spells out every default**, so the tables below and the file agree.
-- Bad values, unknown keys and out-of-range numbers are reported in `d2pad.log` as `ini: ERROR …` (out-of-range values are clamped). Every setting that differs from the default is logged too.
+- A missing file, section, or key means the built-in default. **The shipped `d2pad.ini` spells out every default**, so the tables below and the file agree.
+- Bad values, unknown keys, and out-of-range numbers are reported in `d2pad.log` as `ini: ERROR …` (out-of-range values are clamped). Every setting that differs from the default is logged too.
 - `d2pad.ini.default` always holds the shipped defaults. Copy it over `d2pad.ini` to reset. The installer never changes an existing `d2pad.ini`.
 
 ## [Bindings]
@@ -48,7 +48,7 @@ Defaults (as in the shipped `d2pad.ini`):
 | Up / Right / Down / Left | `belt_1` / `belt_2` / `belt_3` / `belt_4` | LT+same | `merc_belt_1` / `merc_belt_2` / `merc_belt_3` / `merc_belt_4` |
 
 **Fixed rules (not remappable):**
-- In UI mode, A B X Y LB RB, the D-pad and the sticks keep their panel meanings; only L3, R3, Select and Start run their bindings there, and only panel actions (`inventory character skill_tree merc automap menu skill_picker`). In the Esc menu only `menu` runs.
+- In UI mode, A B X Y LB RB, the D-pad, and the sticks keep their panel meanings; only L3, R3, Select, and Start run their bindings there, and only panel actions (`inventory character skill_tree merc automap menu skill_picker`). In the Esc menu only `menu` runs.
 - Select and Start run tap actions **on release**, so Back + Start can be the failsafe. Hold actions (`skill_N`, `left_skill`, `show_items`, `swap_or_show_items`) bound to Select or Start start on the press, so the failsafe combo would also start them.
 - B without LT first ends an NPC's speech.
 - The out-of-game menu layout and the picker's A / LB / D-pad are fixed.
@@ -77,7 +77,7 @@ Defaults (as in the shipped `d2pad.ini`):
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
-| `hide_cursor` | 1 | 0 / 1 | Hide the hand cursor in world mode, the NPC menu and the Esc menu while you use the pad. 0 = always show it (the game's code is then not patched at all). |
+| `hide_cursor` | 1 | 0 / 1 | Hide the hand cursor in world mode, the NPC menu, and the Esc menu while you use the pad. 0 = always show it (the game's code is then not patched at all). |
 | `auto_refill` | 1 | 0 / 1 | Refill emptied belt columns from inventory potions. |
 | `b_hold_binds_f2` | 1 | 0 / 1 | Skill picker, plain B: 1 = tap closes, hold 0.5 s binds B's hotkey (F2 by default); 0 = B closes at once and never binds. |
 | `map_pan` | 1 | 0 / 1 | Hold Select + right stick pans the automap (opens it if closed); the Select release after a pan does not toggle the map. Not with LT held (skill picker) or Start held (failsafe). |
@@ -86,7 +86,7 @@ Defaults (as in the shipped `d2pad.ini`):
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
-| `repeat_min_ms` | 150 | 0–2000 | In panels (inventory, vendor, stash, cube, menus), a press of A, X, Y or B sooner than this many milliseconds after the last accepted press of the same button is ignored (turbo buttons, key bounce). 0 = off. The one-click-at-a-time rule in the vendor, trade, stash and cube is always on. |
+| `repeat_min_ms` | 150 | 0–2000 | In panels (inventory, vendor, stash, cube, menus), a press of A, X, Y, or B sooner than this many milliseconds after the last accepted press of the same button is ignored (turbo buttons, key bounce). 0 = off. The one-click-at-a-time rule in the vendor, trade, stash, and cube is always on. |
 
 **Faster buying.** `repeat_min_ms` can be lowered, for example to `50`, or to `0` to turn the filter off, so a turbo button or fast taps buy faster. It stays safe because the shop pacing doesn't depend on it: d2pad still sends one vendor/trade/stash/cube click at a time and waits for the game's answer (gold, the item on the cursor, or the trade state) before the next one, and the shop's Yes/No question is answered one press at a time.
 
@@ -102,7 +102,7 @@ Defaults (as in the shipped `d2pad.ini`):
 `d2pad.log` is written in the game folder (next to `ijl11.dll`); the previous one is kept as `d2pad.old.log`. Under Wine the path shows as `Z:\…` in the log.
 
 - **`normal`** (default): start-up (version, settings, bindings), pad connect/disconnect, game entry/exit, area changes, panels opened and closed, refills, picker binds, the failsafe, errors and warnings, and one `summary:` line per minute in game. A short session is about a hundred lines.
-- **`verbose`**: every button, click, target and cursor move. **Use this for a bug report about a button**, because `normal` doesn't log button presses. Verbose logs grow fast; rotation keeps them bounded.
+- **`verbose`**: every button, click, target, and cursor move. **Use this for a bug report about a button**, because `normal` doesn't log button presses. Verbose logs grow fast; rotation keeps them bounded.
 - **`off`**: no log file at all.
 
 A healthy start looks like this:
@@ -129,7 +129,7 @@ and on entering a game: `D2Client.dll at …`, `IAT hooks installed`, `cursor: d
 | **The game crashes at start-up under Linux** (stack overflow in Fog.dll) | A runtime problem, not d2pad: it also happens without d2pad. Use Lutris + Proton 7; Arch's system Wine 11 and wine-ge-8 are known to fail. |
 | **Double input** (cursor jumps, extra clicks or keys) | Something else also turns the pad into mouse/keyboard input: quit Steam or set **Steam Input = Disabled** for the game, and close DS4Windows, JoyToKey, AntiMicroX, x360ce, input-remapper, etc. Don't put any `xinput*.dll` in the game folder. Keep the real mouse still while you play with the pad. |
 | **Stuck in UI mode** (stick doesn't walk, buttons click) | Hold **Back + Start for 1 s** (failsafe). It closes the open panels first; if one won't close, d2pad stays in UI mode and the log says `FAILSAFE: gave up`. Then report it with the log. |
-| **A panel or the shop won't close; Select logs `skipped: game input gate 2`** | The gate line alone is normal in a shop, stash or cube. If B/Start do nothing, check for a chat line at the bottom of the screen (B or Start closes it) and use the failsafe. Send the log lines starting with `ui: slot`, `game input gate`, `shop:` and `FAILSAFE`. |
+| **A panel or the shop won't close; Select logs `skipped: game input gate 2`** | The gate line alone is normal in a shop, stash, or cube. If B/Start do nothing, check for a chat line at the bottom of the screen (B or Start closes it) and use the failsafe. Send the log lines starting with `ui: slot`, `game input gate`, `shop:`, and `FAILSAFE`. |
 | **`d2pad: the game is a different or unknown version …` - d2pad disabled** | The game is none of the patches d2pad supports (1.13c, 1.13d, 1.14d), or a modified one. d2pad stays off and the game runs normally. (An older one-patch build says `this build is for 1.13c, the game is …`: install the current d2pad.) |
 | **`d2pad: Game.exe is 1.13c, but D2Win.dll is not (mixed or modified install)`** | Game.exe and the game DLLs come from different patches, or a DLL was modified. d2pad stays off. Re-apply the patch. |
 | **Movement disabled** / `does not match 1.13c (…)` | D2Client.dll / D2Common.dll are not the files of the patch named in the first log line (a mixed or modified install). d2pad leaves the game alone. |

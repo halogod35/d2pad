@@ -6,7 +6,7 @@ Diablo II 1.13c and d2pad run under Wine/Proton. The verified setup is **Lutris 
 
 | Runtime | Status |
 |---|---|
-| **Lutris + Proton 7** | **Works. This is the verified runtime.** The game, d2pad, the pad (XInput, USB and Bluetooth), target lock and refill are verified. |
+| **Lutris + Proton 7** | **Works. This is the verified runtime.** The game, d2pad, the pad (XInput, USB, and Bluetooth), target lock, and refill are verified. |
 | Proton Experimental, Proton Hotfix | **Fail to start** with `unable to use parent for game drive` when the game folder is **inside** the Wine prefix. Keep the game folder outside the prefix (below). |
 | Arch system Wine 11 (pure WoW64) | **Does not work.** The unmodified game crashes at start-up with a stack overflow in Fog.dll, with or without d2pad. |
 | wine-ge-8 | **Does not work**, same Fog.dll crash. |
@@ -19,7 +19,7 @@ Other Wine/Proton versions are untested. If the game itself won't start, try Pro
 - Give **each Proton version its own prefix**. Switching the Wine version of an existing prefix makes Proton upgrade it, and going back to an older Proton then fails or prints `Removing newer prefix` and can break the prefix.
 - **Back up `save/`** before you try another Proton version or another prefix. The characters are the `.d2s` files in the game folder's `save/` (or in the prefix, if your install keeps them there).
 
-> **Cinematics** (intro and act movies): with the stock renderer under Proton 7 the movie sound plays but the picture doesn't render. **With D2DX (section 7) the cinematics play**, and A, B or Start skip them (verified on Arch + Lutris + Proton 7 + D2DX). The log shows `movie: start …`, `movie: skip requested via …` and `movie: end …`.
+> **Cinematics** (intro and act movies): with the stock renderer under Proton 7 the movie sound plays but the picture doesn't render. **With D2DX (section 7) the cinematics play**, and A, B, or Start skip them (verified on Arch + Lutris + Proton 7 + D2DX). The log shows `movie: start …`, `movie: skip requested via …`, and `movie: end …`.
 
 ## 1. Packages (Arch)
 
@@ -31,7 +31,7 @@ sudo pacman -S --needed evtest
 
 - **`sdl2-compat` is required.** Wine's gamepad driver (winebus) uses SDL to present the pad as an XInput device; without SDL the pad never reaches the game as XInput.
 - `procps-ng` provides `pgrep`, which the install scripts use to refuse running while `Game.exe` is running.
-- Vulkan/GPU drivers as usual for your system (`mesa` plus `vulkan-radeon`, `vulkan-intel` or `nvidia-utils`).
+- Vulkan/GPU drivers as usual for your system (`mesa` plus `vulkan-radeon`, `vulkan-intel`, or `nvidia-utils`).
 
 On other distributions install the equivalents (Lutris, SDL2, unzip, pgrep).
 
@@ -66,7 +66,7 @@ Start the game once **without** d2pad to make sure the runtime works.
   - **Bluetooth works with the `xpadneo` driver** (AUR `xpadneo-dkms`); verified with d2pad. Set it up after USB works (X-input mode, hold PAIR ~3 s to pair).
 - Other XInput-style pads (Xbox controllers, most 8BitDo pads in X-input mode) should work the same way. d2pad uses pad 0, the first one connected.
 - Plug the pad in **before** starting the game.
-- **Steam Input / remappers:** if Steam is running, its desktop layout or Steam Input can turn the pad into mouse/keyboard input or add a second virtual pad. Quit Steam or disable Steam Input for the game, and don't run AntiMicroX, input-remapper, sc-controller or xboxdrv at the same time.
+- **Steam Input / remappers:** if Steam is running, its desktop layout or Steam Input can turn the pad into mouse/keyboard input or add a second virtual pad. Quit Steam or disable Steam Input for the game, and don't run AntiMicroX, input-remapper, sc-controller, or xboxdrv at the same time.
 - Check that Wine sees the pad: in Lutris, select the game → *Wine control panel* → *Game Controllers*. The pad must be listed and react on the **XInput** tab. If it only shows on the DInput tab, check the mode (above) and `sdl2-compat`.
 - `evtest` (as root) shows the raw events: `BTN_SOUTH/EAST/NORTH/WEST`, `ABS_X/Y`, `ABS_RX/RY`, `ABS_Z/RZ` (triggers; the N30 Pro's are digital, 0 or max, which is normal), `ABS_HAT0X/Y`.
 
@@ -93,7 +93,7 @@ install: OK (release build) in /home/<you>/Games/diablo2
   d2pad.ini  = defaults
 ```
 
-The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c/1.13d file, or the signed 1.14d copy) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.1.0 && sh uninstall.sh` (or `sh d2pad-1.1.0/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs and `_orig/`).
+The installer checks the SHA-256 of the original `ijl11.dll` (the 1.13c/1.13d file, or the signed 1.14d copy) and refuses anything else, refuses while `Game.exe` runs, and never overwrites an existing `d2pad.ini`. **Uninstall:** `cd d2pad-1.1.0 && sh uninstall.sh` (or `sh d2pad-1.1.0/uninstall.sh` from the game folder) (restores the original `ijl11.dll`; keeps `d2pad.ini`, the logs, and `_orig/`).
 
 From a source checkout: `sh scripts/build.sh release`, then `sh scripts/install.sh release ~/Games/diablo2` (see [DEVELOPMENT.md](DEVELOPMENT.md)).
 
@@ -104,9 +104,9 @@ Start the game from Lutris. d2pad writes `d2pad.log` next to `ijl11.dll` (`tail 
 | Line | Meaning |
 |---|---|
 | `d2pad 1.2.1-dev for 1.13c, 1.13d, 1.14d (release build …) loaded: game patch 1.13c (module …, log Z:\…\d2pad.log)` | d2pad loaded and recognised the game's patch (`unknown` = d2pad stays off, see the `d2pad:` line after it). |
-| `movie: hooked D2gfx #10027 PlayMovie …` | Movies can be skipped with A, B or Start. |
+| `movie: hooked D2gfx #10027 PlayMovie …` | Movies can be skipped with A, B, or Start. |
 | `ijl11o.dll at …: loaded, exports forwarded` | The original JPEG library was found. `MISSING` = re-run the installer. |
-| `XInput: using xinput1_4.dll at …` | Wine's builtin XInput (1_4, 1_3 or 9_1_0 are all fine). `XInput: none …` is bad: see troubleshooting. |
+| `XInput: using xinput1_4.dll at …` | Wine's builtin XInput (1_4, 1_3, or 9_1_0 are all fine). `XInput: none …` is bad: see troubleshooting. |
 | `ini: …\d2pad.ini applied: 0 setting(s) differ from the built-in defaults, 0 error(s)` | The ini was read. |
 | `pad 0 connected` | The pad arrived as XInput pad 0. |
 | `game window … subclassed …` | d2pad is hooked into the game window. |
@@ -117,11 +117,11 @@ Lines that mean trouble: `d2pad disabled`, `ini: ERROR`, `does not match 1.13`, 
 
 ## 7. Renderers
 
-d2pad works with the game's stock renderer in windowed mode (`-w`) and with **D2DX**, a Glide wrapper (`glide3x.dll` in the game folder, game started with `-3dfx`). D2DX is the way to get **cinematics** under Proton; tested on Arch + Lutris + Proton 7 + D2DX with the pad over Bluetooth: menus, cursor snapping, the widescreen mode and the movie skip all work.
+d2pad works with the game's stock renderer in windowed mode (`-w`) and with **D2DX**, a Glide wrapper (`glide3x.dll` in the game folder, game started with `-3dfx`). D2DX is the way to get **cinematics** under Proton; tested on Arch + Lutris + Proton 7 + D2DX with the pad over Bluetooth: menus, cursor snapping, the widescreen mode, and the movie skip all work.
 
 ### D2DX settings
 
-D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. None of its settings is required for d2pad. D2DX draws the game scaled up into a bigger window (or the full screen) and converts mouse positions from window pixels to game pixels; d2pad detects where D2DX sits relative to itself and delivers its cursor positions so they land on target at any window size (see the `window: pad mouse messages -> …: case …` line in `d2pad.log`). Tested on Windows with every D2DX opt-out on and off, scale 1–3, fixed sizes, frameless and fullscreen.
+D2DX changes a lot by default (higher frame rate, widescreen, anti-aliasing, a logo). Put a `d2dx.cfg` in the game folder. None of its settings is required for d2pad. D2DX draws the game scaled up into a bigger window (or the full screen) and converts mouse positions from window pixels to game pixels; d2pad detects where D2DX sits relative to itself and delivers its cursor positions so they land on target at any window size (see the `window: pad mouse messages -> …: case …` line in `d2pad.log`). Tested on Windows with every D2DX opt-out on and off, scale 1–3, fixed sizes, frameless, and fullscreen.
 
 Everything is taste. A setup that keeps the original look and feel (all opt-outs default to `false`):
 
@@ -172,4 +172,4 @@ nomotionprediction=true  # purist: no high-fps motion prediction
 | Mouse trapped in the window | Wine mouse capture | Wine configuration → Graphics → untick "Automatically capture the mouse in full-screen windows". |
 | A notes file vanished from the game folder | Fog.dll deletes `d2*.txt` without a recent date at start | Don't name files `d2….txt` in the game folder. |
 
-For everything not Linux-specific see [CONFIG.md](CONFIG.md#troubleshooting). Bug reports: set `[Log] level = verbose`, reproduce, close the game and attach `d2pad.log`, the output of `install.sh`, your Lutris/Proton version and the pad mode.
+For everything not Linux-specific see [CONFIG.md](CONFIG.md#troubleshooting). Bug reports: set `[Log] level = verbose`, reproduce, close the game, and attach `d2pad.log`, the output of `install.sh`, your Lutris/Proton version, and the pad mode.

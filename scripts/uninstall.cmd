@@ -1,7 +1,7 @@
 @echo off
 rem uninstall.cmd - remove d2pad on Windows without Git Bash: restore the original
 rem ijl11.dll from _orig\, delete ijl11o.dll and d2pad.ini.default. Keeps your
-rem d2pad.ini, the logs and _orig\. Run with the game closed.
+rem d2pad.ini, the logs, and _orig\. Run with the game closed.
 rem
 rem   uninstall.cmd [GAME_DIR]      (GAME_DIR found as in install.cmd; it also works
 rem                                  when started from the game folder itself)

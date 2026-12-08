@@ -1,10 +1,10 @@
 # d2pad
 
-Controller support for **Diablo II: Lord of Destruction 1.13c, 1.13d and 1.14d** (one DLL for all three), D2R-style. Walk with the stick, cast auto-targeted skills from the face buttons, drink potions from the D-pad, and drive every panel and the out-of-game menus with the pad. You don't need a mouse or keyboard.
+Controller support for **Diablo II: Lord of Destruction 1.13c, 1.13d, and 1.14d** (one DLL for all three), D2R-style. Walk with the stick, cast auto-targeted skills from the face buttons, drink potions from the D-pad, and drive every panel and the out-of-game menus with the pad. You don't need a mouse or keyboard.
 
 d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the place of the game's `ijl11.dll` (the Intel JPEG library that the game loads at start) and forwards every JPEG call to the original, which is renamed `ijl11o.dll`. Nothing is installed system-wide, no game file other than `ijl11.dll` is touched, and the uninstaller restores the original.
 
-> Not affiliated with Blizzard. Requires your own Diablo II: LoD 1.13c, 1.13d or 1.14d. No game files are included.
+> Not affiliated with Blizzard. Requires your own Diablo II: LoD 1.13c, 1.13d, or 1.14d. No game files are included.
 
 ## Features
 
@@ -12,20 +12,20 @@ d2pad is a single 32-bit DLL written in assembly (flat assembler). It takes the 
 - **Auto-target and target lock:** held skills aim at the nearest monster in the direction you face and stay locked on it. When it dies they retarget at once. Melee skills run into reach. Auras and passives are only selected.
 - **Right stick aim**, LB tap = weapon swap, and LB hold = item labels. The right stick then jumps between the labels, so you can pick one item out of a pile.
 - **Belt on the D-pad**; LT + D-pad gives that potion to your mercenary; **automatic belt refill** from inventory potions.
-- **UI mode** for the inventory, stash, cube, vendor, waypoint, character screen, skill tree, mercenary and quest log. It has a snap cursor, a free cursor, click/sell/transfer and tabs. Shop clicks go one at a time, the pad answers the shop's Yes/No question, and a turbo/repeat filter is built in.
-- **Esc and NPC menus**, the **out-of-game menus**, character select and character creation (including name entry), all on the pad. A, B or Start skip the cinematics.
+- **UI mode** for the inventory, stash, cube, vendor, waypoint, character screen, skill tree, mercenary, and quest log. It has a snap cursor, a free cursor, click/sell/transfer, and tabs. Shop clicks go one at a time, the pad answers the shop's Yes/No question, and a turbo/repeat filter is built in.
+- **Esc and NPC menus**, the **out-of-game menus**, character select, and character creation (including name entry), all on the pad. A, B, or Start skip the cinematics.
 - **Skill picker** (LT + Select): bind skills to F1–F11 and set the left skill from the game's own skill list.
 - The hand cursor is hidden in world mode and in the key-driven menus (NPC menu, Esc menu). Back + Start is a failsafe, and the chat box can't trap the pad.
 - **`d2pad.ini`** handles bindings and tuning, and **`d2pad.log`** has log levels and rotation.
 
 ## Requirements
 
-- Diablo II + Lord of Destruction, **patch 1.13c, 1.13d or 1.14d** exactly. The installer checks the game's patch and the original `ijl11.dll` by SHA-256, and d2pad switches itself off on any other version.
+- Diablo II + Lord of Destruction, **patch 1.13c, 1.13d, or 1.14d** exactly. The installer checks the game's patch and the original `ijl11.dll` by SHA-256, and d2pad switches itself off on any other version.
 - An **XInput** pad (pad 0). With an 8BitDo N30 Pro, use X-input mode (hold POWER + X) over USB.
 - Windows 10, or Linux with **Lutris + Proton 7**.
 - Single player. Tested in windowed mode (`Game.exe -w`) at 800×600 and 640×480 with the stock renderer, and with D2DX (`-3dfx`).
 
-**Patches:** 1.13c, 1.13d and 1.14d are tested in game on Windows, with the stock renderer and with D2DX (windowed and fullscreen). There is **one `ijl11.dll` for all three**: it recognises the patch when the game starts (the first log line names it) and switches itself off in any other version. Under Linux (Proton 7), 1.13c is tested; 1.13d and 1.14d are not tested there yet. Note for 1.14d: the first start of a 1.14d Game.exe moves the folder of the registry's `Save Path` to `Saved Games\Diablo II` (the game does this, not d2pad); back up your saves first if 1.13 installs share them.
+**Patches:** 1.13c, 1.13d, and 1.14d are tested in game on Windows, with the stock renderer and with D2DX (windowed and fullscreen). There is **one `ijl11.dll` for all three**: it recognises the patch when the game starts (the first log line names it) and switches itself off in any other version. Under Linux (Proton 7), 1.13c is tested; 1.13d and 1.14d are not tested there yet. Note for 1.14d: the first start of a 1.14d Game.exe moves the folder of the registry's `Save Path` to `Saved Games\Diablo II` (the game does this, not d2pad); back up your saves first if 1.13 installs share them.
 
 ## Install
 
@@ -79,7 +79,7 @@ In panels: the D-pad snaps between cells and buttons, A is left click, X is righ
 You need [flat assembler 1.73](https://flatassembler.net) and a POSIX shell (Git Bash on Windows).
 
 ```sh
-FASM=/path/to/fasm sh scripts/build.sh release     # -> build/release/ijl11.dll (1.13c, 1.13d and 1.14d)
+FASM=/path/to/fasm sh scripts/build.sh release     # -> build/release/ijl11.dll (1.13c, 1.13d, and 1.14d)
 sh scripts/build.sh check                          # + the equality check against the one-patch builds (Python 3)
 sh scripts/install.sh release "/path/to/Diablo II"
 ```
@@ -98,16 +98,16 @@ docs/        user and developer documentation
 
 ## Known limitations
 
-- Patches 1.13c, 1.13d and 1.14d (1.13d and 1.14d not yet tested under Linux), single player only. Pad 0 only, XInput only, no rumble.
+- Patches 1.13c, 1.13d, and 1.14d (1.13d and 1.14d not yet tested under Linux), single player only. Pad 0 only, XInput only, no rumble.
 - Renderer mods other than D2DX are untested (see [docs/LINUX.md](docs/LINUX.md#7-renderers)).
-- Cinematics: with the stock renderer they don't show a picture under Lutris + Proton 7, and the Windows test install with `-w` plays none. With **D2DX** they play under Proton 7, and A, B or Start skip them (verified).
+- Cinematics: with the stock renderer they don't show a picture under Lutris + Proton 7, and the Windows test install with `-w` plays none. With **D2DX** they play under Proton 7, and A, B, or Start skip them (verified).
 - F9/F10/F11 icon labels only show if a key is bound to those skills in Configure Controls (cosmetic).
 - `-3dfx` needs a Glide wrapper (`glide3x.dll` from D2DX or nGlide); without one the game exits at once.
-- Player-to-player trade, the Act V anvil and long character lists (more than 8) were not exercised in testing.
+- Player-to-player trade, the Act V anvil, and long character lists (more than 8) were not exercised in testing.
 
 ## Credits
 
-Written from scratch in flat assembler. No code from other projects is included. The game offsets were cross-checked against the published work of **BH (slashdiablo-maphack)**, **D2BS**, **d2lootfilter** and **D2MOO**, and verified on the 1.13c DLLs. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Written from scratch in flat assembler. No code from other projects is included. The game offsets were cross-checked against the published work of **BH (slashdiablo-maphack)**, **D2BS**, **d2lootfilter**, and **D2MOO**, and verified on the 1.13c DLLs. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 

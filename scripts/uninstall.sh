@@ -8,7 +8,7 @@
 # level higher), else the current folder or the one above it. It also works when
 # started from the game folder itself.
 #
-# Idempotent. Your d2pad.ini, d2pad.log / d2pad.old.log and the _orig/ backup are
+# Idempotent. Your d2pad.ini, d2pad.log / d2pad.old.log, and the _orig/ backup are
 # left in place (delete them by hand if you want them gone). Run with the game closed.
 set -eu
 # the original ijl11.dll: 1.13c / 1.13d (unsigned) or 1.14d (the same code, Blizzard-signed)

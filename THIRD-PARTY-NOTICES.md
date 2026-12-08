@@ -11,7 +11,7 @@ The Diablo II 1.13c addresses d2pad uses (D2Client ClickMap, the player unit, mo
 | [BH / slashdiablo-maphack](https://github.com/planqi/slashdiablo-maphack) | AGPL-3.0 | 1.13c offsets, UI slot and structure names (consulted only) |
 | [D2BS](https://github.com/ds-hwang/d2bs), patch-113 branch | no licence file published | 1.13c offsets, the D2Win control list; d2pad's ClickMap call follows the same documented call sequence (screen conversion, mouse-offset correction, ClickMap), re-implemented in assembly, not copied |
 | [d2lootfilter](https://github.com/dschu012/d2lootfilter) by dschu012 | MIT | the `D2Ptrs.h` 1.13c offset table (consulted only) |
-| [D2MOO](https://github.com/ThePhrozenKeep/D2MOO), ThePhrozenKeep | MIT | struct, field and column names, e.g. the skills.txt flag order (consulted only) |
+| [D2MOO](https://github.com/ThePhrozenKeep/D2MOO), ThePhrozenKeep | MIT | struct, field, and column names, e.g. the skills.txt flag order (consulted only) |
 
 The MIT licences of d2lootfilter and D2MOO require their notice only when their code is redistributed; d2pad redistributes none. Their notices are reproduced here as a courtesy:
 
