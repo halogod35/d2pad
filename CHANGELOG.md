@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+Planned as **1.2.2** (not released yet). Development builds are labelled `1.2.2-dev`.
+
 ## 1.2.1 (2026-12-08)
 
 Fixes from playing 1.2.0 on Linux (Proton 7, 1.13c, stock renderer fullscreen at 640x480).
