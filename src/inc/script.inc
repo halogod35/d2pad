@@ -363,6 +363,29 @@ parse_script:
         call    opt_ms
         stdcall add_step, SOP_KEY, ebx, KOP_MOVIE, eax
         jmp     .eol
+    @@: stdcall tok_is, sz_t_peek               ; dev: peek <rva> <off1|-1> <off2|-1> [ms]
+        jne     @f
+        call    next_int
+        jc      .err
+        mov     ebx, eax                        ; a = rva
+        call    next_int
+        jc      .err
+        movzx   edi, ax                         ; b = off1 (16 bit, FFFFh = none) | off2 << 16
+        call    next_int
+        jc      .err
+        shl     eax, 16
+        or      edi, eax
+        call    opt_ms
+        stdcall add_step, SOP_PEEK, ebx, edi, eax
+        jmp     .eol
+    @@: stdcall tok_is, sz_t_char               ; dev: char <code> [ms]
+        jne     @f
+        call    next_int
+        jc      .err
+        mov     ebx, eax
+        call    opt_ms
+        stdcall add_step, SOP_KEY, ebx, KOP_CHAR, eax
+        jmp     .eol
     @@: stdcall tok_is, sz_t_units              ; dev: units [ms]
         jne     @f
         call    opt_ms
@@ -628,6 +651,23 @@ apply_step:
         jae     .log
         and     eax, KR_COUNT-1
         mov     dword [kr_ring+eax*4], KOP_MOUSE shl 16
+        inc     [kr_head]
+        jmp     .log
+    @@: cmp     eax, SOP_PEEK                   ; dev: offsets for the main thread
+        jne     @f
+        mov     eax, [esi+4]
+        mov     [s_peek_rva], eax
+        movsx   eax, word [esi+8]
+        mov     [s_peek_off], eax
+        movsx   eax, word [esi+10]
+        mov     [s_peek_off+4], eax
+        mov     eax, [kr_head]
+        mov     ecx, eax
+        sub     ecx, [kr_tail]
+        cmp     ecx, KR_COUNT
+        jae     .log
+        and     eax, KR_COUNT-1
+        mov     dword [kr_ring+eax*4], KOP_PEEK shl 16
         inc     [kr_head]
         jmp     .log
     @@: cmp     eax, SOP_SET                    ; dev knob (main thread reads it next tick)

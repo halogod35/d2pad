@@ -10,6 +10,26 @@ fmt_ev_tp_b     db LV,'ui: prompt B = Esc (No)',0
 fmt_ev_tp_other db LV,'ui: prompt open - buttons %05X do nothing here (A = answer, B = No)',0
 sz_tp_how_game  db 'the game / mouse',0
 sz_tp_how_a     db 'A (Enter)',0
+fmt_ev_speech_seen db 'interact: an NPC speech started (the game''s speech flag 0 -> 1) without A on an NPC - B ends it, as after A on an NPC',0
+fmt_ev_gd_open  db 'gold: the game''s gold dialog is open (%s, action %u): amount %u, max %u (the game''s limit) - pad: Left/Right = step (now %u), Up/Down = +/- step, X = half, Y = all, A = OK, B = Cancel',0
+fmt_ev_gd_close db 'gold: dialog closed (%s); the game''s amount %u, gold %u, stash %u',0
+fmt_ev_gd_set   db LV,'gold: %s -> amount %u (max %u, step %u)',0
+fmt_ev_gd_step  db 'gold: step %u (amount %u; the cursor points at that digit)',0
+fmt_ev_gd_bad   db 'gold: the gold dialog''s edit control %08X has vtable %08X, expected %08X - the pad leaves the dialog alone (mouse / keyboard)',0
+sz_gd_k0        db 'drop',0
+sz_gd_k2        db 'trade',0
+sz_gd_k3        db 'deposit',0
+sz_gd_k4        db 'withdraw',0
+sz_gd_up        db 'Up',0
+sz_gd_down      db 'Down',0
+sz_gd_half      db 'X = half',0
+sz_gd_all       db 'Y = all',0
+sz_gd_a         db 'A = OK',0
+sz_gd_b         db 'B = Cancel',0
+sz_gd_game      db 'by the game / mouse / keyboard',0
+align 4
+gd_kinds        dd sz_gd_k0, sz_gd_k0, sz_gd_k2, sz_gd_k3, sz_gd_k4
+gd_pow10        dd 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000
 sz_tp_how_b     db 'B (Esc = No)',0
 align 4
 m_tp_open       dd 0

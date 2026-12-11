@@ -95,6 +95,8 @@ Each tick the target list is rebuilt from game data: inventory/stash/cube/vendor
 
 In the vendor, trade, stash, and cube, clicks are paced: one click, then wait for the game's answer (gold, cursor item, or the trade state `+11BC34` changes). While the trade state is 5 the game shows its Yes/No buy prompt, and the pad drives that prompt with the menu keys.
 
+The game's gold dialog (drop, deposit, withdraw) sets no UI slot; d2pad sees it by its number edit control (`D2C_GOLD_EDIT`, checked against the control's vtable) and then drives only the dialog: the amount is set through the edit's own set-value call (vtable `+38h`, as the game's arrow buttons do) plus the amount variable, and A / B click the dialog's OK / Cancel. The dialog sits at fixed screen points (OK at 250, 287 bottom-left) at both resolutions and on every patch.
+
 ## 7. Item labels (LB + right stick)
 
 While Alt is held the game lays out the item labels every frame: entries of 0x120 bytes at `+11FEF8` (`{left, top, right, bottom, UnitAny*, text}`), count at `+117800`, at most 32. d2pad reads that list on the game thread, uses only entries whose unit is a ground item present in the unit table, moves the highlight to the nearest label in the flick direction, and parks the cursor on it, so the game itself hovers that label and A picks it up.
@@ -147,7 +149,7 @@ The first log lines name the result:
 ```
 d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (release build 2026-12-08) loaded: game patch 1.13d (module …, log …\d2pad.log)
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.64 = 1.13d
-patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (412 patch values set)
+patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (419 patch values set)
 ```
 
 When no row matches, the worker logs the closest mismatch and one clear line, and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data, and the sentinels stay where they are (that code never runs). The proxy exports keep forwarding to `ijl11o.dll`.
@@ -229,6 +231,7 @@ D2Client.dll unless noted. "Known" = documented by prior projects (BH, D2BS, d2l
 | Vendor tab / skill-tree page | `+11BC48` / `+E24F8` | found |
 | Trade / shop cursor state (5 = Yes/No prompt) | `+11BC34` | found |
 | NPC speech showing (flag) | `+113A80` | found |
+| Gold dialog: kind (0/1 drop, 2 trade, 3 deposit, 4 withdraw); number edit (vtable `+D6870`: `+2Ch` value, `+38h` set; max at `[[edit]+8]+30h`); amount sent by OK | `+FAD5C`; `+FAD68`; `+11BBB0` | known (BH / d2bs: kind, amount); edit found |
 | Mercenary hire list (list control, 0 = none); its pick callback | `+11977B`; `+47860` | found |
 | D2Lang GetLocaleText (fastcall, cx = id) | `#10003` | known |
 | D2Win first control / focus / modal list | `+214A0` / `+214B0` / `+214B8` | known (modal list found) |

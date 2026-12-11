@@ -158,6 +158,13 @@ D2C_HIRE_PICK       = 0B3660h   ; 4B3660. 1.13c: 047860h. hire list pick callbac
                                 ; [7C0C60] = vtable +2Ch, then Yes/No 4B3610 or the packet 36h builder 4B1E80
                                 ; (its only other caller is the Yes answer 4B2E92) [high]
 D2C_HIRE_PICK_OP    = 0B3672h   ; 4B3672. 1.13c: 047875h. operand of 'mov ecx,[7C0D83]' at 4B3670 [high]
+D2C_GOLD_ACTION     = 3A279Ch   ; 7A279C. 1.13c: 0FAD5Ch. gold dialog kind: set by the opener 454150 (ecx), read
+                                ; by the OK callback 454080 (same 0..4 table: packet 50h, trade, 4Fh 14h / 13h) [high]
+D2C_GOLD_EDIT       = 3A27A8h   ; 7A27A8. 1.13c: 0FAD68h. the number edit (ctor 4BBD80 at x 102h, y E4h); the arrows
+                                ; 453FE0 read it with vtable +2Ch and set it with +38h, as 1.13c [high]
+D2C_GOLD_AMOUNT     = 3A2A68h   ; 7A2A68. 1.13c: 11BBB0h. the amount OK sends (arrows 453FE0, OK 454080) [high]
+D2C_GOLD_EDIT_VT    = 2DA7CCh   ; 6DA7CC. 1.13c: 0D6870h. the edit's vtable (ctor 4BBD80); +2Ch / +38h wrap the inner
+                                ; edit's +2Ch / +3Ch (4BB560 value, 0 above [inner+30h]; 4BB4D0 set) [high]
 ; --- screen / inventory layout (cache 4835B0 = 1.13c +908C0, same call order) ---
 D2C_SCREEN_W        = 31146Ch   ; 71146C. 1.13c: 0DBC48h. pair: UnitTestSelect / picker; d2bs + LF 0x31146C [high]
 D2C_SCREEN_H        = 311470h   ; 711470. 1.13c: 0DBC4Ch. d2bs ScreenSizeY 0x311470; '-31h' HUD limit users [high]

@@ -1477,7 +1477,28 @@ pv      mov     eax, [eax+D2C_PLAYERUNIT]
 ; Dev mode dv_iamode = 0: the original fixed IA_LEGACY_MS pause (for the measurement).
 ia_pause_tick:
         mov     [m_ia_hold], 0
-        cmp     [m_npc_talk], 0                 ; NPC talk state (npc_speech_b): over once
+        ; a speech that starts without an A on an NPC (Anya frozen in the Frozen
+        ; River: her speech follows the click on the ice; a mouse click; a speech
+        ; the game starts by itself) arms the NPC talk state too, when the game's
+        ; speech flag goes 0 -> 1. The ends below are unchanged (stick walk, area
+        ; change, NPC menu, NPC_TALK_MS), so B is F2 again once you walk on.
+        mov     eax, [m_base]
+pv      mov     eax, [eax+D2C_NPC_SPEECH]
+        neg     eax
+        sbb     eax, eax
+        neg     eax                             ; 0 / 1
+        cmp     eax, [m_speech_prev]
+        je      .sp
+        mov     [m_speech_prev], eax
+        test    eax, eax
+        jz      .sp
+        cmp     [m_npc_talk], 0
+        jne     .sp                             ; already armed by A on an NPC
+        mov     [m_npc_talk], 1
+        mov     eax, [m_now]
+        mov     [m_npc_talk_t], eax
+        stdcall ev, fmt_ev_speech_seen, 0, 0, 0, 0, 0, 0
+  .sp:  cmp     [m_npc_talk], 0                 ; NPC talk state (npc_speech_b): over once
         je      .nt                             ; the NPC menu shows, or after NPC_TALK_MS
         mov     eax, [m_base]
 pv      cmp     dword [eax+D2C_UITABLE+08h*4], 0

@@ -131,6 +131,10 @@ D2C_NPC_SPEECH      = 101A70h ; 1.13c: 113A80h. 1 while an NPC speech text shows
 D2C_HIRE_LIST       = 1018F3h ; 1.13c: 11977Bh. dd (unaligned): the hire list's list control, 0 = none. 1.13d: read by the pick callback +79D80 (vtable +2Ch / +34h, same code as 1.13c +47860) [high]
 D2C_HIRE_PICK       = 079D80h ; 1.13c: 047860h. hire list pick callback (no args). 1.13d: the only xref of the 'call [eax+2Ch] / cmp eax,0Ah' pattern next to the packet-36h builder +79A00; starts with PlaySound +26270 like 1.13c [high]
 D2C_HIRE_PICK_OP    = 079D95h ; 1.13c: 047875h. D2C_HIRE_PICK+15h, operand of 'mov ecx,[+1018F3]' (same layout as 1.13c) [high]
+D2C_GOLD_ACTION     = 11C86Ch ; 1.13c: 0FAD5Ch. gold dialog kind. 1.13d: arrows +181B0 / close +19250 / OK +197F0 found by 1.13c's masked bytes; BH 1.13d GoldDialogAction agrees [high]
+D2C_GOLD_EDIT       = 11C878h ; 1.13c: 0FAD68h. the dialog's number edit, read by the arrows +181B0 and the close +19250 [high]
+D2C_GOLD_AMOUNT     = 11D568h ; 1.13c: 11BBB0h. the amount OK sends; BH 1.13d GoldDialogAmount agrees [high]
+D2C_GOLD_EDIT_VT    = 0D8050h ; 1.13c: 0D6870h. the edit's vtable (ctor +14330, called by the opener with x 102h, y E4h; +2Ch / +38h = value get / set as 1.13c) [high]
 ; --- screen / inventory layout (cache filled by +408C0 from inventory.txt) ---
 D2C_SCREEN_W        = 0F7034h ; 1.13c: 0DBC48h. 640 / 800. BH ScreenSizeX. 1.13d: xref vote 343/344 of 388 code sites; BH 1.13d agrees [high]
 D2C_SCREEN_H        = 0F7038h ; 1.13c: 0DBC4Ch. 480 / 600. BH ScreenSizeY. 1.13d: xref vote 331/332 of 349 code sites; BH 1.13d agrees [high]

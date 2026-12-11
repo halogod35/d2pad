@@ -107,6 +107,8 @@ A script drives a virtual pad from a text file, one command per line, `#` commen
 | `units` | Log the players / corpses, monsters, objects, ground items, and tiles within 40 subtiles |
 | `movie ms` | Call D2gfx `PlayMovie` through the hook (a missing file), then run the renderers' movie message loop for up to `ms` with the movie flag set: tests the A / B / Start skip where no movie can play (menu or game) |
 | `mouse x y` | Move the game's cursor |
+| `peek rva off1 off2` | Log the dword at D2Client (1.14d: Game.exe) + `rva` and up to two dereferences (`[x+off1]`, then `[y+off2]`; `-1` = stop). Decimal numbers; space peeks by a `wait` |
+| `char code` | Send `WM_CHAR code` into the game's window procedure (typed text, e.g. digits in the gold dialog) |
 
 A condition step that times out (default 30 s) stops the script with a `TIMEOUT` line. A script starts as soon as the game window is subclassed and runs once per file load. Fog.dll deletes `d2*.txt` files in the game folder at start, so keep scripts elsewhere.
 

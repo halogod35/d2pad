@@ -967,6 +967,10 @@ if DEV
         je      .units
         cmp     esi, KOP_MOUSE
         je      .mouse
+        cmp     esi, KOP_PEEK
+        je      .peek
+        cmp     esi, KOP_CHAR
+        je      .char
 end if
         cmp     esi, 2
         je      .tap
@@ -997,6 +1001,31 @@ if DEV
         jmp     .next
   .diff:
         call    dev_diff                        ; eax = mode (0 all distinct, 1 = 0==2!=1)
+        jmp     .next
+  .char:
+        invoke  CallWindowProcA, [chain_proc], [hwnd_game], WM_CHAR, eax, 1
+        jmp     .next
+  .peek:                                        ; [base+rva], then [x+off1], [y+off2]
+        push    ebx edi
+        mov     ecx, [m_base]
+        add     ecx, [s_peek_rva]
+        mov     eax, [ecx]
+        or      ebx, -1
+        or      edi, -1
+        cmp     [s_peek_off], -1
+        je      .pk
+        test    eax, eax
+        jz      .pk
+        mov     ecx, [s_peek_off]
+        mov     ebx, [eax+ecx]
+        cmp     [s_peek_off+4], -1
+        je      .pk
+        test    ebx, ebx
+        jz      .pk
+        mov     ecx, [s_peek_off+4]
+        mov     edi, [ebx+ecx]
+  .pk:  stdcall ev, fmt_ev_peek, [s_peek_rva], eax, [s_peek_off], ebx, [s_peek_off+4], edi
+        pop     edi ebx
         jmp     .next
 end if
   .done:

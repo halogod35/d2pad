@@ -142,6 +142,18 @@ D2C_HIRE_PICK       = 047860h   ; the hire list's pick callback (a click on a ro
                                 ; input, returns eax 0. disasm (packet 36h builder +46C00 and its 2 callers)
 D2C_HIRE_PICK_OP    = 047875h   ; D2C_HIRE_PICK+15h: the address operand of its 'mov ecx,[base+D2C_HIRE_LIST]'
                                 ; (d2pad checks it before every call)
+D2C_GOLD_ACTION     = 0FAD5Ch   ; dd: what the gold dialog does: 0/1 drop (packet 50h), 2 trade, 3 deposit, 4 withdraw.
+                                ; Set by the dialog opener +C30E0 (arg), read by its OK callback +BFDF0
+                                ; (BH/d2bs PerformGoldDialogAction and GoldDialogAction agree). disasm
+D2C_GOLD_EDIT       = 0FAD68h   ; dd: the gold dialog's number edit (C++ control, 0 = no dialog). Created by +C30E0
+                                ; (x 102h, y E4h, max = gold stat 0Eh, stash 0Fh for withdraw), freed by +BF720. The
+                                ; arrows (+BE190) and OK read it with vtable +2Ch (value; 0 if above the max) and set
+                                ; it with +38h (thiscall, 1 arg). Neighbours: +FAD60 dialog, +FAD64 arrows, +FAD6C OK,
+                                ; +FAD70 Cancel. disasm
+D2C_GOLD_AMOUNT     = 11BBB0h   ; dd: the amount the OK callback sends (copied from the edit by the arrows and the
+                                ; close routine +BF720). BH/d2bs GoldDialogAmount. disasm
+D2C_GOLD_EDIT_VT    = 0D6870h   ; the edit's vtable (ctor +38A20); d2pad checks [D2C_GOLD_EDIT] against it before
+                                ; every call. disasm
 ; --- screen / inventory layout (cache filled by +408C0 from inventory.txt) ---
 D2C_SCREEN_W        = 0DBC48h   ; 640 / 800. BH ScreenSizeX
 D2C_SCREEN_H        = 0DBC4Ch   ; 480 / 600. BH ScreenSizeY

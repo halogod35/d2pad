@@ -196,6 +196,7 @@ STAT_MAXHP     = 7
 STAT_MANA      = 8
 STAT_MAXMANA   = 9
 STAT_GOLD      = 14             ; gold carried (logs it for the buy/sell test)
+STAT_GOLDBANK  = 15             ; gold in the stash
 STAT_STATPTS   = 4              ; unspent stat points (the level-up "new stats" button, UI 06)
 STAT_NEWSKILLS = 5              ; unspent skill points (the "new skills" button, UI 07)
 STAT_ALIGNMENT = 172
@@ -311,6 +312,9 @@ KOP_MOUSE = 6                   ; move the UI cursor to s_mouse_xy (x | y<<16)
 SOP_MOUSE = 7
 KOP_UNITS = 5                   ; log NPCs (type 1, npc flag) and objects (type 2) near the player
 KOP_MOVIE = 7                   ; dev: PlayMovie through the hook + a simulated Bink message loop (movie.inc)
+KOP_PEEK = 8                    ; dev: log [D2Client+rva] and up to two dereferences (s_peek_*)
+KOP_CHAR = 9                    ; dev: WM_CHAR <code> synchronously into the game's WndProc
+SOP_PEEK = 13                   ; script: peek <rva> <off1|-1> <off2|-1> [ms] (decimal)
 INTERACT_RANGE = 12             ; town interact: subtiles
 TOWN_BUBBLE    = 8              ; town interact: any direction inside this radius (out-of-cone ranks last)
 ; ===========================================================================
@@ -371,6 +375,26 @@ FIGURE_H      = 184
 SOP_WAITSNAP  = 12              ; script: waitsnap WORD [ms] (the pad's snapped target text starts with WORD)
 MOVE_ECHO_MS  = 80              ; ui_move_echo: a pad cursor move is repeated once after this
 KEY_HOLD_MS   = 100             ; Esc-menu / menu keys are held this long (read on a later frame)
+; the game's gold dialog ("How much gold would you like to drop / deposit / withdraw?"):
+; the opener places its controls at fixed screen points, the same in every patch and at
+; 640x480 and 800x600 (x = left, y = bottom; measured in game)
+GOLD_EDIT_INNER = 8             ; edit control: the inner edit object ...
+GOLD_EDIT_MAX   = 30h           ; ... and its max (the dialog's gold limit); same in every patch
+GOLD_VT_GET     = 2Ch           ; edit vtable: value (thiscall, no args; 0 if above the max)
+GOLD_VT_SET     = 38h           ; edit vtable: set value (thiscall, 1 arg) - what the game's arrows call
+GOLD_OK_X       = 268           ; OK button (250, 287 bottom-left, 36x36): centre
+GOLD_OK_Y       = 269
+GOLD_CANCEL_X   = 373           ; Cancel button (355, 287 bottom-left)
+GOLD_CANCEL_Y   = 269
+GOLD_TXT_X      = 258           ; first digit of the amount (edit control at x 102h)
+GOLD_TXT_Y      = 232           ; the edit box's bottom edge: the cursor points up at the stepped digit
+GOLD_DIGIT_W    = 9             ; width of one digit in the dialog's font (5 digits = 47 px)
+GOLD_TXT_MINX   = 246           ; the cursor stays inside the edit box
+GOLD_STEP_MAX   = 5             ; steps 1, 10, 100, 1 000, 10 000, 100 000
+GOLD_FAST1_MS   = 1500          ; Up / Down held this long: repeat every GOLD_FAST1_REP ms ...
+GOLD_FAST1_REP  = 50
+GOLD_FAST2_MS   = 3000          ; ... and after this long every GOLD_FAST2_REP ms
+GOLD_FAST2_REP  = 25
 
 ; ===========================================================================
 ; stick-click remap + hidden game cursor in world mode

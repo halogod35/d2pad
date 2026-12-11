@@ -276,6 +276,9 @@ pv      mov     ecx, [ebx+D2C_MOUSEY]
         call    ui_cursor_item
         call    build_targets
         call    ui_wp_default                   ; waypoint panel opens on the rows
+        call    gold_dlg_watch                  ; the game's gold amount dialog
+        test    eax, eax
+        jnz     .gold
         call    trade_prompt_watch              ; the shop's Yes/No confirm
         test    eax, eax
         jnz     .prompt
@@ -304,6 +307,9 @@ pv      cmp     dword [ebx+D2C_UITABLE+03h*4], 0
         jmp     .done
   .prompt:
         call    ui_prompt
+        jmp     .done
+  .gold:
+        call    ui_gold
         jmp     .done
 
 ; ---------------------------------------------------------------------------
@@ -479,6 +485,243 @@ ui_prompt:
         jz      .ret
         stdcall ev, fmt_ev_tp_other, [m_pressed], 0, 0, 0, 0, 0
   .ret: ret
+
+; ---------------------------------------------------------------------------
+; The game's gold dialog: "How much gold would you like to drop / deposit /
+; withdraw?" (the inventory's gold button; with the stash open it deposits; the
+; stash's Withdraw button). It is a dialog of its own: up / down arrows, a number
+; edit, OK and Cancel; no UI slot changes. The game edits the amount with typed
+; digits (WM_CHAR), Backspace, and the arrows (+1 / -1 per click, a held arrow
+; repeats and speeds up, clamped to 0..max); Enter = OK, Esc = Cancel. The max is
+; the game's own: the inventory gold (drop, deposit) or the stash gold (withdraw),
+; kept in the edit control. While the dialog is open the pad drives only it:
+;   Left / Right   step x10 / /10 (1 .. 100 000; it starts at the largest step not
+;                  above the max), shown by the cursor pointing at that digit
+;   Up / Down      + / - one step (held: repeats, faster after 1.5 s and 3 s),
+;                  clamped to 0..max exactly like the game's arrows
+;   X / Y          half of the max (rounded down) / all (the max)
+;   A / B          OK / Cancel (clicks on the dialog's own buttons)
+; d2pad sets the amount the way the game's arrows do: the edit's set-value
+; (vtable +38h, which redraws the number) and the amount variable, so the number
+; shown is the number OK sends.
+; gold_dlg_watch (ebx = D2Client) -> eax = 1 while the dialog is open
+gold_dlg_watch:
+        xor     eax, eax
+pv      mov     ecx, [ebx+D2C_GOLD_EDIT]
+        test    ecx, ecx
+        jz      .chg
+pv      lea     edx, [ebx+D2C_GOLD_EDIT_VT]
+        cmp     [ecx], edx
+        jne     .bad
+        inc     eax
+  .chg: cmp     eax, [m_gd_open]
+        je      .ret
+        mov     [m_gd_open], eax
+        test    eax, eax
+        jz      .closed
+        call    gd_opened
+        mov     eax, 1
+        ret
+  .closed:
+        stdcall get_stat, [m_player], STAT_GOLDBANK
+        push    eax
+        stdcall get_stat, [m_player], STAT_GOLD
+        pop     ecx
+pv      stdcall ev, fmt_ev_gd_close, [m_gd_how], [ebx+D2C_GOLD_AMOUNT], eax, ecx, 0, 0
+        stdcall cursor_to, [m_gd_rx], [m_gd_ry]  ; back to the button that opened it
+        mov     [m_snap], 0
+        xor     eax, eax
+  .ret: ret
+  .bad: cmp     [m_gd_bad], 0
+        jne     .badr
+        mov     [m_gd_bad], 1
+        stdcall ev, fmt_ev_gd_bad, ecx, dword [ecx], edx, 0, 0, 0
+  .badr:
+        xor     eax, eax
+        jmp     .chg
+
+; gd_opened: the dialog just opened - read it, pick the first step, point at it
+gd_opened:
+        mov     eax, [m_cx]
+        mov     [m_gd_rx], eax
+        mov     eax, [m_cy]
+        mov     [m_gd_ry], eax
+        mov     [m_gd_how], sz_gd_game
+        mov     [m_gd_hold_t], 0
+pv      mov     eax, [ebx+D2C_GOLD_ACTION]
+        mov     [m_gd_act], eax
+        call    gd_read                         ; m_gd_val, m_gd_max
+        xor     ecx, ecx                        ; largest step not above the max
+  .s:   cmp     ecx, GOLD_STEP_MAX
+        jae     .sd
+        mov     eax, [gd_pow10+ecx*4+4]
+        cmp     eax, [m_gd_max]
+        ja      .sd
+        inc     ecx
+        jmp     .s
+  .sd:  mov     [m_gd_step], ecx
+        mov     eax, [m_gd_act]
+        mov     edx, sz_gd_k0
+        cmp     eax, 4
+        ja      @f
+        mov     edx, [gd_kinds+eax*4]
+    @@: stdcall ev, fmt_ev_gd_open, edx, eax, [m_gd_val], [m_gd_max], [gd_pow10+ecx*4], 0
+        call    gd_point
+        ret
+
+; gd_read: m_gd_max = the edit's max, m_gd_val = its value (the game's own reading)
+gd_read:
+        push    ebx esi edi ebp
+pv      mov     ecx, [ebx+D2C_GOLD_EDIT]
+        mov     eax, [ecx+GOLD_EDIT_INNER]
+        xor     edx, edx
+        test    eax, eax
+        jz      @f
+        mov     edx, [eax+GOLD_EDIT_MAX]
+    @@: mov     [m_gd_max], edx
+        mov     eax, [ecx]
+        call    dword [eax+GOLD_VT_GET]
+        mov     [m_gd_val], eax
+        pop     ebp edi esi ebx
+        ret
+
+; gd_set(value): the edit shows value, and the amount variable holds it (as the
+; game's arrow callback does)
+proc gd_set uses ebx esi edi, value
+        mov     ebx, [m_base]
+pv      mov     ecx, [ebx+D2C_GOLD_EDIT]
+        mov     eax, [ecx]
+        push    [value]
+        call    dword [eax+GOLD_VT_SET]         ; thiscall, ret 4
+        mov     eax, [value]
+pv      mov     [ebx+D2C_GOLD_AMOUNT], eax
+        mov     [m_gd_val], eax
+        ret
+endp
+
+; gd_point: the cursor points up at the digit of the current step (right-aligned
+; on the amount as shown; left of it for a step above the amount's length)
+gd_point:
+        mov     eax, [m_gd_val]                 ; ecx = digits shown (0 shows '0')
+        mov     ecx, 1
+  .d:   cmp     ecx, 10
+        jae     .dd
+        cmp     eax, [gd_pow10+ecx*4]
+        jb      .dd
+        inc     ecx
+        jmp     .d
+  .dd:  dec     ecx
+        sub     ecx, [m_gd_step]                ; digit index from the left
+        imul    ecx, ecx, GOLD_DIGIT_W
+        add     ecx, GOLD_TXT_X + GOLD_DIGIT_W/2
+        cmp     ecx, GOLD_TXT_MINX
+        jge     @f
+        mov     ecx, GOLD_TXT_MINX
+    @@: stdcall cursor_to, ecx, GOLD_TXT_Y
+        mov     [m_snap], 0
+        ret
+
+; ui_gold: every UI tick while the dialog is open
+ui_gold:
+        push    esi
+        mov     esi, [m_nav_dir]                ; before: a new direction or a repeat?
+        call    nav_dir_edge
+        cmp     eax, -1
+        je      .btn
+        cmp     eax, esi
+        je      .rep
+        mov     ecx, [m_now]
+        mov     [m_gd_hold_t], ecx
+        jmp     .dir
+  .rep: mov     ecx, [m_now]                    ; held: faster repeats
+        sub     ecx, [m_gd_hold_t]
+        mov     edx, [m_now]
+        cmp     ecx, GOLD_FAST2_MS
+        jb      @f
+        add     edx, GOLD_FAST2_REP
+        mov     [m_nav_next], edx
+        jmp     .dir
+    @@: cmp     ecx, GOLD_FAST1_MS
+        jb      .dir
+        add     edx, GOLD_FAST1_REP
+        mov     [m_nav_next], edx
+  .dir: push    eax
+        call    gd_read                         ; the game's value now (keyboard edits count)
+        pop     eax
+        mov     ecx, [m_gd_step]
+        mov     edx, [gd_pow10+ecx*4]
+        cmp     eax, 1
+        je      .right
+        cmp     eax, 3
+        je      .left
+        mov     ecx, [m_gd_val]
+        test    eax, eax
+        jnz     .down
+        add     ecx, edx                        ; Up: + step, at most the max
+        jc      .max
+        cmp     ecx, [m_gd_max]
+        jbe     .setu
+  .max: mov     ecx, [m_gd_max]
+  .setu:
+        mov     edx, sz_gd_up
+        jmp     .set
+  .down:
+        cmp     edx, ecx                        ; Down: - step, at least 0 (the game's rule)
+        jbe     @f
+        mov     edx, ecx
+    @@: sub     ecx, edx
+        mov     edx, sz_gd_down
+  .set: push    edx
+        stdcall gd_set, ecx
+        pop     edx
+        mov     ecx, [m_gd_step]
+        stdcall ev, fmt_ev_gd_set, edx, [m_gd_val], [m_gd_max], [gd_pow10+ecx*4], 0, 0
+        call    gd_point
+        jmp     .btn
+  .left:
+        cmp     ecx, GOLD_STEP_MAX
+        jae     .stepped
+        mov     eax, [gd_pow10+ecx*4+4]
+        cmp     eax, [m_gd_max]                 ; not above the max
+        ja      .stepped
+        inc     [m_gd_step]
+        jmp     .stepped
+  .right:
+        test    ecx, ecx
+        jz      .stepped
+        dec     [m_gd_step]
+  .stepped:
+        mov     ecx, [m_gd_step]
+        stdcall ev, fmt_ev_gd_step, [gd_pow10+ecx*4], [m_gd_val], 0, 0, 0, 0
+        call    gd_point
+  .btn: test    [m_pressed], BTN_X or BTN_Y
+        jz      .ab
+        call    gd_read
+        mov     ecx, [m_gd_max]
+        mov     edx, sz_gd_all
+        test    [m_pressed], BTN_Y
+        jnz     @f
+        shr     ecx, 1
+        mov     edx, sz_gd_half
+    @@: push    edx
+        stdcall gd_set, ecx
+        pop     edx
+        mov     ecx, [m_gd_step]
+        stdcall ev, fmt_ev_gd_set, edx, [m_gd_val], [m_gd_max], [gd_pow10+ecx*4], 0, 0
+        call    gd_point
+  .ab:  test    [m_pressed], BTN_A
+        jz      .b
+        mov     [m_gd_how], sz_gd_a
+        stdcall cursor_to, GOLD_OK_X, GOLD_OK_Y
+        stdcall click, 0, 0
+        jmp     .ret
+  .b:   test    [m_pressed], BTN_B
+        jz      .ret
+        mov     [m_gd_how], sz_gd_b
+        stdcall cursor_to, GOLD_CANCEL_X, GOLD_CANCEL_Y
+        stdcall click, 0, 0
+  .ret: pop     esi
+        ret
 
 ; enter_allowed (ebx = D2Client): -> eax = 1 if A may send Enter in the Esc /
 ; NPC menu now. In game, Enter is hotkey command 05h = open the chat box (+3BC10),
@@ -2149,6 +2392,12 @@ pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
 ; ui_tab(step): next/previous tab of the open panel, else swap weapons.
 ; tab_groups entry: dd ui slot, RVA of the game's current-tab variable (0 = we
 ; track it ourselves), dd count | first<<8 (value of the first tab), dd tab group id
+; A vendor shows only the tabs it has items on (Anya: I, II, and IV; no III).
+; vendor_tab_mask reads which tabs those are from the vendor's own items (their
+; ItemData page = the tab), and the step skips every other tab, both ways. (The
+; old way clicked the tab and retried when the game's tab variable did not move,
+; but the retry restarted from the shown tab, so RB on Anya's tab II clicked the
+; missing tab III four times and stuck there.)
 proc ui_tab uses esi edi, step
         mov     esi, tab_groups
   .g:   mov     eax, [esi]
@@ -2160,7 +2409,14 @@ pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         jmp     .g
   .have:
         mov     [m_tab_tries], 0
-        mov     edi, [esi+12]                   ; tab group id
+        or      [m_tab_mask], -1                ; every tab
+        cmp     byte [esi], 0Ch                 ; vendor: only the tabs with items
+        jne     @f
+        call    vendor_tab_mask
+        test    eax, eax
+        jz      @f                              ; no items seen: every tab
+        mov     [m_tab_mask], eax
+    @@: mov     edi, [esi+12]                   ; tab group id
         call    tab_current                     ; eax = index of the shown tab
         mov     [m_tab_start], eax
   .calc:
@@ -2172,7 +2428,13 @@ pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
     @@: cmp     eax, ecx
         jb      @f
         xor     eax, eax
-    @@: mov     [m_tab_idx+edi*4], eax
+    @@: bt      [m_tab_mask], eax               ; a tab the vendor does not show: the next one
+        jc      .use
+        inc     [m_tab_tries]
+        cmp     [m_tab_tries], ecx
+        jb      .calc
+        mov     eax, [m_tab_start]              ; none (cannot happen): stay
+  .use: mov     [m_tab_idx+edi*4], eax
         ; find the fixed target of that tab
         shl     edi, 16
         shl     eax, 8
@@ -2187,23 +2449,10 @@ pv      cmp     dword [ebx+D2C_UITABLE+eax*4], 0
         push    [m_cx] [m_cy]
         shl     eax, 5
         stdcall cursor_to, [tg_buf+eax+16], [tg_buf+eax+20]
-        stdcall ev, fmt_ev_tab, edi, [m_cx], [m_cy], 0, 0, 0
+        stdcall ev, fmt_ev_tab, edi, [m_cx], [m_cy], [m_tab_mask], 0, 0
         stdcall click, 0, 0
         pop     ecx eax
         stdcall cursor_to, eax, ecx             ; back where the cursor was
-        ; a vendor without that tab: the game's tab variable did not move - next one
-        cmp     dword [esi+4], 0
-        je      .ret
-        mov     edi, [esi+12]
-        call    tab_current
-        cmp     eax, [m_tab_start]
-        jne     .ret
-        inc     [m_tab_tries]
-        movzx   ecx, byte [esi+8]
-        cmp     [m_tab_tries], ecx
-        jae     .ret
-        mov     eax, [m_tab_idx+edi*4]
-        jmp     .calc
   .ret: ret
   .notab:
         stdcall ev, fmt_ev_notab, edi, 0, 0, 0, 0, 0
@@ -2652,6 +2901,44 @@ dev_monstats:
         ret
 
 end if
+
+; vendor_tab_mask -> eax = bit n set if the vendor we trade with has an item on
+; tab n (ItemData page 0..3 of its store items), 0 if none / no vendor.
+vendor_tab_mask:
+        push    ebx
+        xor     edx, edx
+        call    find_trade_npc
+        test    eax, eax
+        jz      .r
+        mov     eax, [eax+UNIT_INVENTORY]
+        test    eax, eax
+        jz      .r
+        mov     ebx, [eax+INV_FIRSTITEM]
+        xor     ecx, ecx                        ; guard
+  .i:   test    ebx, ebx
+        jz      .r
+        inc     ecx
+        cmp     ecx, 400
+        ja      .r
+        cmp     dword [ebx+UNIT_TYPE], 4
+        jne     .n
+        mov     eax, [ebx+UNIT_DATA]
+        test    eax, eax
+        jz      .r
+        cmp     byte [eax+ITEMDATA_NODE], 1
+        jne     .n
+        movzx   eax, byte [eax+ITEMDATA_LOC]
+        cmp     eax, 4
+        jae     .n
+        bts     edx, eax
+  .n:   mov     eax, [ebx+UNIT_DATA]
+        test    eax, eax
+        jz      .r
+        mov     ebx, [eax+ITEMDATA_NEXT]
+        jmp     .i
+  .r:   mov     eax, edx
+        pop     ebx
+        ret
 
 ; tab_current: esi = tab_groups entry, edi = group id -> eax = index of the
 ; shown tab (the game's variable when known, else d2pad's own count)

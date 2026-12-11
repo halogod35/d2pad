@@ -1425,6 +1425,10 @@ sz_t_diff     db 'DIFF',0
 sz_t_diffb    db 'DIFFB',0
 sz_t_units    db 'UNITS',0
 sz_t_mouse    db 'MOUSE',0
+sz_t_peek     db 'PEEK',0
+sz_t_char     db 'CHAR',0
+sz_op13       db 'peek (rva, offsets)',0
+fmt_ev_peek   db 'dev: peek ', TXT_CLIENT, '+%X = %X; +%d -> %X; +%d -> %X',0
 sz_t_movie    db 'MOVIE',0
 sz_dev_movie  db 'data\local\video\d2pad-dev-test.bik',0
 sz_dev_sim    db 'dev: simulated Bink loop',0
@@ -1545,7 +1549,7 @@ sz_click_shift  db 'Shift+left click',0
 fmt_ev_return   db LV,'ui: B with an item on the cursor -> returning it to (%d,%d) where it was picked up (item %08X); panel stays open',0
 fmt_ev_keep     db 'ui: B with item %08X on the cursor (swapped in, no free origin) -> panel stays open: place the item first, or Back + Start closes the panel anyway',0
 fmt_ev_close    db LV,'ui: B = Esc (close panel)',0
-fmt_ev_tab      db LV,'ui: tab -> label %08X at (%d,%d)',0
+fmt_ev_tab      db LV,'ui: tab -> label %08X at (%d,%d) (tabs shown: mask %X)',0
 fmt_ev_notab    db LV,'ui: tab label %08X not on screen',0
 sz_ui_swap      db 'LB/RB (no tabs here) = swap weapons',0
 fmt_ev_qt       db LV,'ui: Y quick-transfer item %08X -> grid %u at col %u row %u (size %ux%u)',0
@@ -1666,6 +1670,7 @@ ui_fixed:
         fx 01h, 0, 0, 3,  19,  24,  45,  42     ; inventory: weapon set I
         fx 01h, 0, 0, 4,  52,  24,  80,  42     ; inventory: weapon set II
         fx 19h, 1, 0, 1,  74,  22,  96,  42     ; stash: gold (withdraw)
+        fx 19h, 0, 0, 3,  85, 392, 107, 412     ; inventory: gold (deposit; slot 01 stays 0 with the stash)
         fx 19h, 1, 0, 2, 272, 386, 304, 418     ; stash: close
         fx 1Ah, 1, 0, 1, 142, 259, 178, 295     ; cube: Transmute (below the grid)
         fx 1Ah, 1, 0, 2, 273, 385, 307, 418     ; cube: close
@@ -1735,7 +1740,7 @@ btn_name_table dd sz_b_a, BTN_A, sz_b_b, BTN_B, sz_b_x, BTN_X, sz_b_y, BTN_Y
                dd sz_b_start, BTN_START, sz_b_back, BTN_BACK, sz_b_select, BTN_BACK
                dd sz_b_l3, BTN_L3, sz_b_r3, BTN_R3, sz_t_up, BTN_DUP, sz_t_down, BTN_DDOWN
                dd sz_b_left, BTN_DLEFT, sz_b_right, BTN_DRIGHT, 0, 0
-sop_names     dd sz_op0, sz_op1, sz_op2, sz_op3, sz_op4, sz_op5, sz_op6, sz_op7, sz_op8, sz_op9, sz_op10, sz_op11, sz_op12
+sop_names     dd sz_op0, sz_op1, sz_op2, sz_op3, sz_op4, sz_op5, sz_op6, sz_op7, sz_op8, sz_op9, sz_op10, sz_op11, sz_op12, sz_op13
 end if
 it_kind_names dd sz_kt0, sz_kt1, sz_kt2, sz_kt3, sz_kt4, sz_kt5
 ; dev knobs (script 'set n v'); main thread reads, worker writes (dwords)
@@ -2259,6 +2264,7 @@ m_npcskip     rd NPCSKIP_N
 m_npcskip_next dd ?
 m_npc_talk    dd ?
 m_npc_talk_t  dd ?
+m_speech_prev dd ?                  ; the game's speech flag last tick (0 / 1)
 m_ms_p1       dd ?
 m_ms_t1       dd ?
 m_ms_p2       dd ?
@@ -2280,6 +2286,17 @@ m_ci_was      dd ?
 m_hires_logged dd ?
 m_tab_tries   dd ?
 m_tab_start   dd ?
+m_tab_mask    dd ?
+m_gd_open     dd ?                  ; gold dialog (ui_gold): open as seen last tick
+m_gd_bad      dd ?                  ; vtable mismatch logged
+m_gd_step     dd ?                  ; step = 10^m_gd_step
+m_gd_max      dd ?
+m_gd_val      dd ?
+m_gd_act      dd ?
+m_gd_hold_t   dd ?                  ; Up / Down held since
+m_gd_rx       dd ?                  ; cursor before the dialog (put back when it closes)
+m_gd_ry       dd ?
+m_gd_how      dd ?                  ; how it closed (log)
 m_item_dump   dd ?
 m_item_dump_now dd ?
 m_sk_class    dd ?
@@ -2293,6 +2310,8 @@ pInvGrid      dd ?
 m_hr_rect     rd 4
 m_hr_grid     rd 6
 s_mouse_xy    dd ?                  ; worker -> main (script 'mouse')
+s_peek_rva    dd ?                  ; worker -> main (script 'peek')
+s_peek_off    rd 2
 snap_mem      dd ?
 tg_occ        rb TG_GRIDS*256
 tg_buf        rd MAX_TARGETS*TG_SIZE/4

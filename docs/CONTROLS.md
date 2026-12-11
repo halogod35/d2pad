@@ -42,7 +42,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 | **X** | Right click (use or drink an item, e.g. a potion or scroll) |
 | **Y** | Vendor: sell (Ctrl-click). Stash or cube open: move the item to the other container. Otherwise Shift-click |
 | **B** | Close the panel (a real Esc keypress, as from the keyboard). With an item on the cursor: put it back where it came from (never drops it). With the identify cursor up: end it (the panel stays open) |
-| **LB / RB** | Previous / next tab (stash pages, vendor tabs, skill-tree pages, waypoint acts); swap weapons if the panel has no tabs |
+| **LB / RB** | Previous / next tab (stash pages, vendor tabs, skill-tree pages, waypoint acts); a vendor's missing tabs are skipped (Anya: I, II, IV); swap weapons if the panel has no tabs |
 | L3, R3, Select, Start | Keep their bindings, but only for panel actions (inventory, character, skill tree, merc, automap, menu, skill picker); e.g. R3 closes the inventory again |
 
 - **Turbo / repeat filter.** In a panel, a press of A, X, Y, or B that comes sooner than `repeat_min_ms` (150 ms) after the last accepted press of the same button is ignored, so a turbo button or key bounce can't flood the game.
@@ -53,6 +53,20 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 - **Identify.** X on a Tome or Scroll of Identify brings up the game's identify cursor. The D-pad then moves it over the items as usual (every row, the top row included) and **A** identifies the item under it. **B** ends the identify cursor without using it (d2pad right-clicks the empty inventory background, so nothing under the cursor is used), Y does nothing meanwhile. If the panel is closed with the identify cursor still up, the first walk, cast, or interact in the world ends it, as a map click does.
 - **Horadric Cube:** the grid, the **Transmute** button (D-pad down from the grid), and the **close** button are targets; Y moves items between the cube and the inventory. The mercenary screen's close button is a target too.
 - The waypoint panel opens with the cursor on your current area's row.
+- **Gold buttons.** The inventory's gold button (drop; with the stash open: deposit) and the stash's Withdraw button are targets.
+
+**The gold dialog** ("How much gold would you like to drop / deposit / withdraw?"). While it is open the pad only drives it:
+
+| Input | Action |
+|---|---|
+| D-pad / left stick Left / Right | Step x10 / ÷10: 1, 10, 100, 1,000, 10,000, or 100,000. It starts at the largest step that is not above the most you can move; the cursor points at the digit being stepped |
+| D-pad / left stick Up / Down | Add / subtract one step, from 0 to the most you can move (the game's own limit: your gold for drop and deposit, the stash's gold for withdraw). Held: repeats, faster after 1.5 s and again after 3 s |
+| **X** | Half of the most you can move (rounded down) |
+| **Y** | All of it |
+| **A** | OK |
+| **B** | Cancel |
+
+The dialog opens at the game's own amount (deposit: all your gold; drop and withdraw: empty, which is 0). The keyboard and mouse still work in it (typed digits, Backspace, its arrows, Enter = OK, Esc = Cancel), and d2pad continues from whatever amount they left.
 
 **The shop's Yes/No question.** A *left* click (A) on a vendor item makes the game ask "Buy … ? Yes / No" (X = right click buys without asking). While that question is open the pad only drives it: D-pad Up/Down moves the highlight, **A** answers with the highlighted line (Yes first), **B** = No. Holding turbo A on an item therefore buys one at a time: click, Yes, click, Yes … (the log shows `ui: shop Yes/No prompt open` / `closed … answered by A`).
 
