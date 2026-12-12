@@ -885,7 +885,20 @@ proc menu_nav uses ebx esi edi, dir
   .picked:
         cmp     ebx, -1
         je      .edge
+        ; character list: Up / Down from a character to something that is not a
+        ; character (Down from the last visible row went to Create New, and the
+        ; characters below it could only be reached with LB / RB) scrolls the
+        ; list one row first; only at its end does the cursor leave the list
+        cmp     [mn_cur_screen], SCR_CHARSEL
+        jne     .go
         mov     eax, ebx
+        shl     eax, 5
+        cmp     dword [mt_buf+eax+28], MT_SLOT
+        je      .go
+        call    menu_edge_scroll
+        test    eax, eax
+        jnz     .ret
+  .go:  mov     eax, ebx
         mov     ecx, [dir]
         call    menu_snap
         ret

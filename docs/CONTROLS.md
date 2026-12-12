@@ -91,7 +91,7 @@ This layout is fixed.
 
 | Input | Action |
 |---|---|
-| D-pad / left stick | Move to the next button, character slot, or class figure |
+| D-pad / left stick | Move to the next button, character slot, or class figure. In the character list, Up / Down at the top or bottom visible row scroll the list one row; the cursor leaves the list only at its end |
 | Right stick | Free cursor |
 | **A** | Click |
 | **B** | Back (Esc). Ignored on the main menu, where Esc would quit the game |
