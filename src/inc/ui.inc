@@ -920,13 +920,13 @@ ui_turbo_filter:
 ; No click is ever sent while the shop's trade state is busy (its own left-click
 ; handler +9BED0 ignores those, its Esc handler +972D0 too). No answer within
 ; CP_TIMEOUT_MS: logged, clicks allowed again.
-cp_panels:      ; -> eax = 1 shop/trade, 2 stash/cube/anvil, 0 none (ebx = D2Client)
-        mov     eax, 1
-pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
-        jne     .r
+cp_panels:      ; -> eax = 1 NPC shop, 2 stash/cube/anvil/player trade, 0 none (ebx = D2Client)
+        mov     eax, 1                          ; (the player trade window keeps the
+pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0 ; trade state at 11 the whole time, so
+        jne     .r                              ; the shop's 'busy' rule cannot apply)
+        inc     eax
 pv      cmp     dword [ebx+D2C_UITABLE+17h*4], 0
         jne     .r
-        inc     eax
 pv      cmp     dword [ebx+D2C_UITABLE+19h*4], 0
         jne     .r
 pv      cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
@@ -1259,6 +1259,12 @@ pv      lea     eax, [ebx+D2C_CUBE_GRID]
         je      @f
 pv      lea     eax, [ebx+D2C_STORE_GRID]
         stdcall add_grid, TG_STORE, eax, -2      ; -2: the vendor's items on the current tab
+    @@: pv cmp     dword [ebx+D2C_UITABLE+17h*4], 0 ; player trade: our own offer grid
+        je      @f                              ; (the stash's group; they never show
+        call    trade_layout                    ; together). The other side's grid is
+        test    eax, eax                        ; only a view: no targets
+        jz      @f
+        stdcall add_grid, TG_STASH, eax, ITEMPAGE_TRADE
     @@: pv cmp     dword [ebx+D2C_UITABLE+24h*4], 0
         je      @f
         mov     esi, merc_comp_rvas
@@ -3167,6 +3173,26 @@ vendor_tab_mask:
         jmp     .i
   .r:   mov     eax, edx
         pop     ebx
+        ret
+
+; trade_layout (ebx = D2Client) -> eax = our own trade grid's layout ('Trade Page 2',
+; inventory.txt record 7, from D2Common's InvGrid getter at the game's resolution), 0 if none
+trade_layout:
+        cmp     [pInvGrid], 0
+        jne     .have
+        gm_module sz_d2common
+        test    eax, eax
+        jz      .no
+        gm_func eax, ORD_INVGRID
+        mov     [pInvGrid], eax
+        test    eax, eax
+        jz      .no
+  .have:
+pv      mov     eax, [ebx+D2C_HIRES]
+        stdcall [pInvGrid], INVREC_TRADE2, eax, m_trade_lay
+        mov     eax, m_trade_lay
+        ret
+  .no:  xor     eax, eax
         ret
 
 ; tab_current: esi = tab_groups entry, edi = group id -> eax = index of the

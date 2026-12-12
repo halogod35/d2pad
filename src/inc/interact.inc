@@ -256,7 +256,9 @@ pv      lea     ebx, [ebp+D2C_UNIT_TABLE+200h]
         jz      .none
         cmp     dword [esi+UNIT_TYPE], 0        ; the own corpse beats combat priority:
         jne     @f                              ; highlight and A go to it even with a
-        mov     [m_it_corpse], 1                ; hostile near (the gear is on it)
+        cmp     dword [esi+UNIT_MODE], PMODE_DEAD ; hostile near (the gear is on it);
+        jne     @f                              ; a living player (town) is a trade request
+        mov     [m_it_corpse], 1
     @@:
         mov     eax, [esi+UNIT_TYPE]
         mov     [m_it_type], eax
@@ -305,8 +307,8 @@ pv      lea     eax, [ebp+D2C_GETUNITY]
         call    unit_name
         pop     edx
         stdcall ev, fmt_ev_it_target2, edx, [m_px], [m_py], eax, 0, 0
-        cmp     dword [esi+UNIT_TYPE], 0
-        jne     .park
+        cmp     [m_it_corpse], 0
+        je      .park
         call    unit_name
         stdcall ev, fmt_ev_corpse_target, [esi+UNIT_ID], eax, [m_it_x], [m_it_y], 0, 0
         jmp     .park
@@ -391,10 +393,19 @@ it_check:
         jns     .sk
         jmp     .sel
   .notitem:
-        test    eax, eax                        ; type 0: only the player's own corpse
-        jnz     .notplr
-        call    is_own_corpse
-        jc      .no
+        test    eax, eax                        ; type 0: the player's own corpse, or
+        jnz     .notplr                         ; in town another living player (A =
+        call    is_own_corpse                   ; the game's click on a player: it
+        jnc     .sel                            ; asks that player to trade)
+        cmp     [m_town], 0
+        je      .no
+        cmp     esi, [m_player]
+        je      .no
+        mov     eax, [esi+UNIT_MODE]
+        cmp     eax, PMODE_DEAD
+        je      .no
+        test    eax, eax                        ; mode 0 = dying
+        jz      .no
         jmp     .sel
   .notplr:
         cmp     eax, 1
@@ -1366,8 +1377,8 @@ interact_press:
         shl     edx, 16
         or      edx, [esi+UNIT_TXT]
         stdcall ev, fmt_ev_ia_press, [it_kind_names+eax*4], ecx, edx, [m_it_x], [m_it_y], [m_it_explicit]
-        cmp     [m_ia_type], 0
-        jne     @f
+        cmp     [m_it_corpse], 0
+        je      @f
         stdcall ev, fmt_ev_corpse_press, [m_ia_id], [m_it_x], [m_it_y], 0, 0, 0
     @@: call    interact_click
         mov     eax, 1
@@ -1438,6 +1449,8 @@ interact_click:
     @@: mov     eax, [m_ia_ptype]
         stdcall ev, fmt_ev_ia_pstart, [it_kind_names+eax*4], [m_ia_pid], [m_ia_omode], ecx, [dv_iagrace], [dv_iamode]
         cmp     [m_ia_type], 0                  ; own corpse: watch until it is gone
+        jne     @f
+        cmp     [m_ia_omode], PMODE_DEAD        ; (a living player: a trade request)
         jne     @f
         mov     eax, [m_ia_id]
         mov     [m_cp_id], eax

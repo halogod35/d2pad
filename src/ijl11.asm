@@ -1674,6 +1674,9 @@ ui_fixed:
         fx 19h, 1, 0, 2, 272, 386, 304, 418     ; stash: close
         fx 1Ah, 1, 0, 1, 142, 259, 178, 295     ; cube: Transmute (below the grid)
         fx 1Ah, 1, 0, 2, 273, 385, 307, 418     ; cube: close
+        fx 17h, 0, 0, 1,  85, 392, 107, 412     ; player trade: the inventory's gold button (gold to offer)
+        fx 17h, 1, 0, 2, 222, 384, 256, 418     ; player trade: accept (check mark)
+        fx 17h, 1, 0, 3, 274, 384, 308, 418     ; player trade: cancel
         fx 0Eh, 4, 0, 1, 120, 102, 210, 219     ; anvil (Imbue / Add Sockets): the item box (screen
         fx 0Eh, 4, 0, 2, 120, 225, 155, 259     ; anvil: OK (check mark; an axe while an item  pixels:
         fx 0Eh, 4, 0, 3, 176, 225, 211, 259     ; anvil: Cancel         is on it)    the same at
@@ -2321,6 +2324,7 @@ pInvRect      dd ?
 pInvGrid      dd ?
 m_hr_rect     rd 4
 m_hr_grid     rd 6
+m_trade_lay   rd 6                  ; our trade offer grid (trade_layout)
 s_mouse_xy    dd ?                  ; worker -> main (script 'mouse')
 s_peek_rva    dd ?                  ; worker -> main (script 'peek')
 s_peek_off    rd 2

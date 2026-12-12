@@ -260,6 +260,8 @@ TG_EQUIP   = 5
 TG_MERC    = 6
 TG_FIXED   = 7
 TG_SKILL   = 8
+ITEMPAGE_TRADE = 2               ; ItemData page of an item in our own trade offer
+INVREC_TRADE2  = 7               ; inventory.txt 'Trade Page 2' (our own offer grid; 6 = the other side's)
 TG_GRIDS   = 5                  ; grid groups are 1..4
 TGF_ITEM   = 1                  ; label flag: an item covering one or more cells
 MAX_TARGETS = 400

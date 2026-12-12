@@ -103,7 +103,7 @@ docs/        user and developer documentation
 - Cinematics: with the stock renderer they don't show a picture under Lutris + Proton 7, and the Windows test install with `-w` plays none. With **D2DX** they play under Proton 7, and A, B, or Start skip them (verified).
 - F9/F10/F11 icon labels only show if a key is bound to those skills in Configure Controls (cosmetic).
 - `-3dfx` needs a Glide wrapper (`glide3x.dll` from D2DX or nGlide); without one the game exits at once.
-- Player-to-player trade was not exercised in testing.
+- Player-to-player trade was tested on 1.13c only (TCP/IP on one PC); 1.13d and 1.14d use the same code.
 
 ## Credits
 

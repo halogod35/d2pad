@@ -32,7 +32,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 - An F-key whose skill is an **aura or passive is only selected**, never cast (a Paladin aura stays on).
 - An F-key casts with the hand you assigned it to, exactly like the keyboard F-key.
 
-## UI mode (inventory, stash, cube, vendor, waypoint, character, skill tree, merc, quest log, Charsi's Imbue and Larzuk's Add Sockets)
+## UI mode (inventory, stash, cube, vendor, waypoint, character, skill tree, merc, quest log, Charsi's Imbue and Larzuk's Add Sockets, player trade)
 
 | Input | Action |
 |---|---|
@@ -54,6 +54,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 - **Horadric Cube:** the grid, the **Transmute** button (D-pad down from the grid), and the **close** button are targets; Y moves items between the cube and the inventory. The mercenary screen's close button is a target too.
 - The waypoint panel opens with the cursor on your current area's row.
 - **Charsi's Imbue and Larzuk's Add Sockets** (NPC menu, D-pad + A). The window, the inventory, and the belt are targets. The cursor order is: the item in the inventory, the window's item box (the D-pad comes to the window at the box, never straight to the buttons), then the axe (Imbue / Add Sockets) and then Cancel, both below the box. **A** on the box puts the held item there, and the cursor moves to the axe at once, so a second **A** imbues or sockets the item. **B** with the item on the anvil takes it back to the inventory cell it came from and closes the window. The game's own Esc and Cancel would leave it on the cursor; **A on Cancel** does the same as B. B with the item on the cursor returns it to its cell and keeps the window open.
+- **Trading with another player** (multiplayer, in town). A on a nearby player asks to trade (B cancels the request). In the trade window your own offer grid, your inventory, the inventory's gold button, Accept (check mark), and Cancel are targets; the other player's offer is only shown. A puts items in or takes them out, the inventory's gold button opens the gold dialog (as above) for the gold you offer, A on Accept accepts, and B or A on Cancel ends the trade (your items come back).
 - **Gold buttons.** The inventory's gold button (drop; with the stash open: deposit) and the stash's Withdraw button are targets.
 
 **The gold dialog** ("How much gold would you like to drop / deposit / withdraw?"). While it is open the pad only drives it:
