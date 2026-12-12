@@ -204,6 +204,7 @@ ORD_GFX_PLAYMOVIE   = 10004 ; 1.13c: 10027. D2gfx: PlayMovie(path, flags, callba
                                 ; disasm of the D2Launch / D2Client callers. Expected bytes: A1 imm32 / 85 C0
 ORD_MAPTOABSSCREEN  = 10115 ; 1.13c: 11087. D2Common: void __stdcall MapToAbsScreen(long *x, long *y). BH. 1.13d: prologue match + call-site vote 15/15 + BH 1.13d [high]
 ORD_GETUNITSTAT     = 10550 ; 1.13c: 10973. D2Common: DWORD __stdcall GetUnitStat(UnitAny*, stat, layer). BH. 1.13d: prologue match + call-site vote 40/40 + BH 1.13d [high]
+ORD_GOLDLIMIT       = 11159 ; 1.13c: 10049. D2Common inventory gold limit (level * 10000): the export at +381E0, instruction-identical to 1.13c +31940 apart from addresses [high]
 ORD_ISTOWNBYROOM    = 10803 ; 1.13c: 10057. D2Common: BOOL __stdcall IsTownByRoom(Room1*). BH. 1.13d: prologue match (identical body incl. the town call) + call-site vote 40/40. BH lists 10691, but 1.13d #10691 is GetLevelNoByRoom (no town call) [high]
 ORD_GETITEMDIMS     = 10143 ; 1.13c: 10114. D2Common: void __stdcall(item, BYTE *w, BYTE *h, file, line) (ItemsTxt +10F/+110). disasm. 1.13d: prologue match + call-site vote 11/11 [high]
 ORD_CLASSSKILLCOUNT = 10407 ; 1.13c: 11120. D2Common: int __stdcall(class). disasm of the skill tree draw. 1.13d: prologue match + call-site vote 10/10 [high]

@@ -16,7 +16,7 @@ fmt_ev_anv_ret  db 'ui: anvil: B with item %08X (taken off the anvil) on the cur
 fmt_ev_anv_done db 'ui: anvil: item %08X is back at (%d,%d) - window closed',0
 fmt_ev_anv_tmo  db 'ui: anvil: the return of the item stopped at step %u (item %08X, cursor item %08X): no answer from the game - nothing more is clicked',0
 fmt_ev_speech_seen db 'interact: an NPC speech started (the game''s speech flag 0 -> 1) without A on an NPC - B ends it, as after A on an NPC',0
-fmt_ev_gd_open  db 'gold: the game''s gold dialog is open (%s, action %u): amount %u, max %u (the game''s limit) - pad: Left/Right = step (now %u), Up/Down = +/- step, X = half, Y = all, A = OK, B = Cancel',0
+fmt_ev_gd_open  db 'gold: the game''s gold dialog is open (%s, action %u): amount %u, max %u (the game''s limit; withdraw: what fits in the inventory) - pad: Left/Right = step (now %u), Up/Down = +/- step, X = half, Y = all, A = OK, B = Cancel',0
 fmt_ev_gd_close db 'gold: dialog closed (%s); the game''s amount %u, gold %u, stash %u',0
 fmt_ev_gd_set   db LV,'gold: %s -> amount %u (max %u, step %u)',0
 fmt_ev_gd_step  db 'gold: step %u (amount %u; the cursor points at that digit)',0

@@ -223,6 +223,8 @@ ORD_GFX_PLAYMOVIE   = 10027     ; D2gfx: PlayMovie(path, flags, callback) stdcal
                                 ; disasm of the D2Launch / D2Client callers. Expected bytes: A1 imm32 / 85 C0
 ORD_MAPTOABSSCREEN  = 11087     ; D2Common: void __stdcall MapToAbsScreen(long *x, long *y). BH
 ORD_GETUNITSTAT     = 10973     ; D2Common: DWORD __stdcall GetUnitStat(UnitAny*, stat, layer). BH
+ORD_GOLDLIMIT       = 10049     ; D2Common: DWORD __stdcall InventoryGoldLimit(UnitAny*) = level (stat 0Ch) * 10000
+                                ; (+31940: imul eax,eax,2710h). The gold dialog's withdraw cap (gold_withdraw). disasm
 ORD_ISTOWNBYROOM    = 10057     ; D2Common: BOOL __stdcall IsTownByRoom(Room1*). BH
 ORD_GETITEMDIMS     = 10114     ; D2Common: void __stdcall(item, BYTE *w, BYTE *h, file, line) (ItemsTxt +10F/+110). disasm
 ORD_CLASSSKILLCOUNT = 11120     ; D2Common: int __stdcall(class). disasm of the skill tree draw

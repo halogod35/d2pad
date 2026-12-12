@@ -1933,6 +1933,7 @@ bad_base      dd ?
 hooked_base   dd ?
 pMapToAbsScreen dd ?
 pGetUnitStat  dd ?
+pGoldLimit    dd ?
 pIsTownByRoom dd ?
 m_now         dd ?
 m_base        dd ?

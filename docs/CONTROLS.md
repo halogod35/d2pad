@@ -61,7 +61,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 | Input | Action |
 |---|---|
 | D-pad / left stick Left / Right | Step x10 / ÷10: 1, 10, 100, 1,000, 10,000, or 100,000. It starts at the largest step that is not above the most you can move; the cursor points at the digit being stepped |
-| D-pad / left stick Up / Down | Add / subtract one step, from 0 to the most you can move (the game's own limit: your gold for drop and deposit, the stash's gold for withdraw). Held: repeats, faster after 1.5 s and again after 3 s |
+| D-pad / left stick Up / Down | Add / subtract one step, from 0 to the most you can move: your gold for drop and deposit; for withdraw, the stash's gold, but at most what still fits in your inventory (the game's own carry limit, level × 10,000, minus the gold you carry), because the game moves nothing when a withdraw does not fit. Held: repeats, faster after 1.5 s and again after 3 s |
 | **X** | Half of the most you can move (rounded down) |
 | **Y** | All of it |
 | **A** | OK |

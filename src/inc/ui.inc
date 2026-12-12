@@ -678,8 +678,39 @@ pv      mov     ecx, [ebx+D2C_GOLD_EDIT]
         mov     eax, [ecx]
         call    dword [eax+GOLD_VT_GET]
         mov     [m_gd_val], eax
-        pop     ebp edi esi ebx
+        ; withdraw: the game refuses (moves nothing) a withdraw larger than the
+        ; free room in the inventory, so the pad's max is that room: the game's
+        ; own inventory gold limit (D2Common, level * 10000) minus the gold carried
+        cmp     [m_gd_act], 4
+        jne     .r
+        call    gold_room                       ; eax = free room
+        cmp     eax, [m_gd_max]
+        jae     .r
+        mov     [m_gd_max], eax
+  .r:   pop     ebp edi esi ebx
         ret
+
+; gold_room -> eax = the inventory gold limit (the game's own) - the gold carried, >= 0
+gold_room:
+        cmp     [pGoldLimit], 0
+        jne     .have
+        gm_module sz_d2common
+        test    eax, eax
+        jz      .zero
+        gm_func eax, ORD_GOLDLIMIT
+        mov     [pGoldLimit], eax
+        test    eax, eax
+        jz      .zero
+  .have:
+        stdcall get_stat, [m_player], STAT_GOLD
+        push    eax
+        stdcall [pGoldLimit], [m_player]
+        pop     ecx
+        sub     eax, ecx
+        jae     @f
+  .zero:
+        xor     eax, eax
+    @@: ret
 
 ; gd_set(value): the edit shows value, and the amount variable holds it (as the
 ; game's arrow callback does)

@@ -257,6 +257,8 @@ ORD_GFX_PLAYMOVIE   = 0F5D90h   ; 4F5D90. 1.13c: #10027. stdcall (path, flags, c
 ORD_MAPTOABSSCREEN  = 243260h   ; 643260. 1.13c: #11087. stdcall ret 8, same body; d2bs + LF 0x243260 [high]
 ORD_GETUNITSTAT     = 225480h   ; 625480. 1.13c: #10973. stdcall ret 0Ch, unit +5Ch, tables +BD4h / +BCCh;
                                 ; d2bs + LF 0x225480 [high]
+ORD_GOLDLIMIT       = 222E70h   ; 622E70. 1.13c: #10049. inventory gold limit: GetUnitStat(unit, 0Ch, 0) * 2710h,
+                                ; stdcall ret 4 (the only 'imul eax,eax,2710h' in Game.exe) [high]
 ORD_ISTOWNBYROOM    = 21AB00h   ; 61AB00. 1.13c: #10057. stdcall ret 4: room +10h -> +58h -> +1D0h (66BAB0),
                                 ; then the 6Ch-entry town table (6426A0), the 1.13c body; 135 callers [high]
 ORD_GETITEMDIMS     = 2286C0h   ; 6286C0. 1.13c: #10114. stdcall ret 14h, ItemsTxt +10Fh / +110h, same body [high]
