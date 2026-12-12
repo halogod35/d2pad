@@ -613,7 +613,20 @@ menu_newscreen:
         shl     ecx, 5
         cmp     dword [mt_buf+ecx+28], CTL_EDIT
         je      .snap
-    @@: mov     eax, [mn_snap]
+    @@: mov     eax, [mn_ret_tok]               ; a Delete / Convert dialog closed with No:
+        test    eax, eax                        ; back onto that button
+        jz      .nrt
+        cmp     [mn_modal], 0
+        jne     .nrt                            ; (the dialog itself is still open)
+        mov     [mn_ret_tok], 0
+        stdcall mt_find_btn, eax
+        cmp     eax, -1
+        je      .nrt
+        push    eax
+        stdcall ev, fmt_mn_retbtn, 0, 0, 0, 0, 0, 0
+        pop     eax
+        jmp     .snap
+  .nrt: mov     eax, [mn_snap]
         test    eax, eax
         jz      @f
         call    mt_find
@@ -635,6 +648,39 @@ menu_newscreen:
         mov     [mn_snap], 0
   .ret: pop     edi esi ebx
         ret
+
+; proc mt_btn_is(idx, token) -> ZF=1 if target idx is a D2Win button whose text
+; starts with token (ascii upper case)
+proc mt_btn_is idx, tok
+        mov     eax, [idx]
+        shl     eax, 5
+        mov     eax, [mt_buf+eax+24]
+        cmp     eax, 10000h
+        jb      .no
+        cmp     dword [eax+CTL_TYPE], CTL_BUTTON
+        jne     .no
+        add     eax, CTL_BTN_TEXT
+        stdcall wtext_is, eax, [tok]
+        ret
+  .no:  or      eax, 1                          ; ZF = 0
+        ret
+endp
+
+; proc mt_find_btn(token) -> eax = index of the button target whose text starts
+; with token, or -1
+proc mt_find_btn uses ebx, tok
+        xor     ebx, ebx
+  .l:   cmp     ebx, [mt_n]
+        jae     .no
+        stdcall mt_btn_is, ebx, [tok]
+        jz      .yes
+        inc     ebx
+        jmp     .l
+  .yes: mov     eax, ebx
+        ret
+  .no:  or      eax, -1
+        ret
+endp
 
 ; mt_find: eax = label -> eax = target index or -1
 mt_find:
@@ -883,6 +929,38 @@ proc menu_nav uses ebx esi edi, dir
   .tn:  inc     esi
         jmp     .t
   .picked:
+        ; character select: Left / Right in the button row Create New - Convert to
+        ; Expansion - Delete go to the row's next button (Convert only when it is
+        ; enabled), not to the nearest character slot above
+        cmp     [mn_cur_screen], SCR_CHARSEL
+        jne     .nodl
+        mov     eax, [mn_from]
+        cmp     eax, -1
+        je      .nodl
+        cmp     [dir], 3
+        je      .rowl
+        cmp     [dir], 1
+        jne     .nodl
+        stdcall mt_btn_is, [mn_from], sz_mtok_create   ; Right from Create New
+        jnz     .nodl
+        stdcall mt_find_btn, sz_mtok_convert
+        cmp     eax, -1
+        jne     .row
+        stdcall mt_find_btn, sz_mtok_delete
+        jmp     .rowc
+  .rowl:
+        stdcall mt_btn_is, eax, sz_mtok_delete         ; Left from Delete
+        jnz     .nodl
+        stdcall mt_find_btn, sz_mtok_convert
+        cmp     eax, -1
+        jne     .row
+        stdcall mt_find_btn, sz_mtok_create
+  .rowc:
+        cmp     eax, -1
+        je      .nodl
+  .row: mov     ebx, eax
+        jmp     .go
+  .nodl:
         cmp     ebx, -1
         je      .edge
         ; character list: Up / Down from a character to something that is not a
@@ -1015,6 +1093,19 @@ menu_a:
         mov     [mn_my], eax
         stdcall target_text, esi            ; log BEFORE the click (the click may free it)
         stdcall ev, fmt_mn_a, [mn_mx], [mn_my], esi, [ebx+28], eax, 0
+        ; Delete / Convert to Expansion open a Yes / No: after No the cursor comes
+        ; back to that button (menu_newscreen); Yes is a real answer (forget it)
+        stdcall mt_btn_is, esi, sz_mtok_delete
+        jnz     @f
+        mov     [mn_ret_tok], sz_mtok_delete
+        jmp     .click
+    @@: stdcall mt_btn_is, esi, sz_mtok_convert
+        jnz     @f
+        mov     [mn_ret_tok], sz_mtok_convert
+        jmp     .click
+    @@: stdcall mt_btn_is, esi, sz_mtok_yes
+        jnz     .click
+        mov     [mn_ret_tok], 0
         jmp     .click
   .cur: stdcall ev, fmt_mn_a, [mn_mx], [mn_my], -1, 0, sz_cursor, 0
   .click:

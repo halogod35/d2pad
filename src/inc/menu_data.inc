@@ -80,6 +80,7 @@ mn_cur_screen   dd ?
 mn_screen_n     dd ?
 mn_snap         dd ?
 mn_from         dd ?
+mn_ret_tok      dd ?                ; Delete / Convert pressed: back to it after No (menu_newscreen)
 mn_best         dd ?
 mn_mx           dd ?
 mn_my           dd ?
@@ -116,6 +117,11 @@ mt_n            dd ?
 mn_ctl          rd MENU_MAX_CTL
 mt_buf          rd MENU_MAX_T*8
 mn_strpool      rb STRPOOL_N*STRPOOL_LEN
+sz_mtok_delete  db 'DELETE',0
+sz_mtok_convert db 'CONVERT',0
+sz_mtok_create  db 'CREATE',0
+sz_mtok_yes     db 'YES',0
+fmt_mn_retbtn   db 'menu: the Yes / No closed without Yes - cursor back on the button that opened it',0
 if DEV                                  ; dev build only
 script_toks     rb SCRIPT_MAX_TOK*16
 end if

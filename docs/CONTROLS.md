@@ -97,6 +97,8 @@ This layout is fixed.
 | **B** | Back (Esc). Ignored on the main menu, where Esc would quit the game |
 | **Start** (on release) | The screen's OK button, else Enter |
 | **LB / RB** | Character select: scroll the list by one page (4 rows) |
+
+On character select, Left / Right in the button row go from button to button: Create New, Convert to Expansion (only when the selected character is a classic one; the game greys it out otherwise), and Delete. Delete and Convert to Expansion ask Yes / No with No highlighted. **B** or **A** on No cancels, and the cursor goes back to the button you pressed (so a Delete pressed by mistake leaves you on Delete). After Yes the cursor goes to the first character in the list.
 | A / B / Start on a movie or splash | Skip it (the intro, the act movies, and the Cinematics menu; the button is not passed on to the screen behind) |
 | **Back + Start, hold 1 s** | Menu failsafe: reset d2pad's menu state (nothing is clicked) |
 
