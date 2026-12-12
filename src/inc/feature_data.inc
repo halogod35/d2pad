@@ -10,6 +10,11 @@ fmt_ev_tp_b     db LV,'ui: prompt B = Esc (No)',0
 fmt_ev_tp_other db LV,'ui: prompt open - buttons %05X do nothing here (A = answer, B = No)',0
 sz_tp_how_game  db 'the game / mouse',0
 sz_tp_how_a     db 'A (Enter)',0
+fmt_ev_anv_box  db LV,'ui: anvil: the D-pad comes to the window at its item box (%d,%d); OK and Cancel are below it',0
+fmt_ev_anv_take db 'ui: anvil: B with item %08X on the anvil -> taking it back to its inventory cell (%d,%d), then closing (Esc / Cancel would leave it on the cursor)',0
+fmt_ev_anv_ret  db 'ui: anvil: B with item %08X (taken off the anvil) on the cursor -> back to its inventory cell (%d,%d); the window stays open',0
+fmt_ev_anv_done db 'ui: anvil: item %08X is back at (%d,%d) - window closed',0
+fmt_ev_anv_tmo  db 'ui: anvil: the return of the item stopped at step %u (item %08X, cursor item %08X): no answer from the game - nothing more is clicked',0
 fmt_ev_speech_seen db 'interact: an NPC speech started (the game''s speech flag 0 -> 1) without A on an NPC - B ends it, as after A on an NPC',0
 fmt_ev_gd_open  db 'gold: the game''s gold dialog is open (%s, action %u): amount %u, max %u (the game''s limit) - pad: Left/Right = step (now %u), Up/Down = +/- step, X = half, Y = all, A = OK, B = Cancel',0
 fmt_ev_gd_close db 'gold: dialog closed (%s); the game''s amount %u, gold %u, stash %u',0

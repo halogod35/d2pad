@@ -1674,6 +1674,10 @@ ui_fixed:
         fx 19h, 1, 0, 2, 272, 386, 304, 418     ; stash: close
         fx 1Ah, 1, 0, 1, 142, 259, 178, 295     ; cube: Transmute (below the grid)
         fx 1Ah, 1, 0, 2, 273, 385, 307, 418     ; cube: close
+        fx 0Eh, 4, 0, 1, 120, 102, 210, 219     ; anvil (Imbue / Add Sockets): the item box (screen
+        fx 0Eh, 4, 0, 2, 120, 225, 155, 259     ; anvil: OK (check mark; an axe while an item  pixels:
+        fx 0Eh, 4, 0, 3, 176, 225, 211, 259     ; anvil: Cancel         is on it)    the same at
+                                                ; 640x480 and 800x600)
         fx 24h, 1, 0, 1, 272, 384, 306, 418     ; mercenary: close
         fx 0Ch, 1, 2, 0,   4,   2,  76,  28     ; vendor tab 0
         fx 0Ch, 1, 2, 1,  82,   2, 156,  28     ; vendor tab 1
@@ -2287,6 +2291,13 @@ m_hires_logged dd ?
 m_tab_tries   dd ?
 m_tab_start   dd ?
 m_tab_mask    dd ?
+m_anv_item    dd ?                  ; the item on the anvil (slot 0Eh), 0 = none (anvil_b)
+m_anv_ok      dd ?                  ; its inventory cell is known
+m_anv_ox      dd ?
+m_anv_oy      dd ?
+m_anv_ph      dd ?                  ; B's return: 1 = box clicked, 2 = cell clicked
+m_anv_t       dd ?
+m_anv_rt      dd ?
 m_gd_open     dd ?                  ; gold dialog (ui_gold): open as seen last tick
 m_gd_bad      dd ?                  ; vtable mismatch logged
 m_gd_step     dd ?                  ; step = 10^m_gd_step

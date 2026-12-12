@@ -279,8 +279,10 @@ QT_TIMEOUT_MS = 1500            ; quick-transfer step timeout
 ;   01 inventory, 02 character, 04 skill tree, 08 NPC menu, 09 Esc menu,
 ;   0C vendor, 0F quest log, 14 waypoint, 19 stash
 ; Item panels named by BH + D2BS whose layout code exists, not yet seen
-; (the test character had no cube/merc, single player has no trade, anvil is Act V):
-;   0E anvil (imbue), 17 trade, 1A Horadric Cube, 24 merc inventory
+; (the test character had no cube/merc, single player has no trade, and the anvil
+; window needs Charsi's Imbue (Act 1) or Larzuk's Add Sockets (Act 5); the cube,
+; merc, and anvil have since been seen in game, trade has not):
+;   0E anvil (Charsi's Imbue / Larzuk's Add Sockets), 17 trade, 1A Horadric Cube, 24 merc inventory
 ;   (24 is the slot D2Client's own 'Hireling screen' command 36h toggles
 ;   (+3AF47/+3AF8E read [UI+24h*4]); BH/D2BS name it merc inventory - UNVERIFIED
 ;   IN GAME: no hireling (Kashya's Rogues need Blood Raven killed first))
@@ -375,6 +377,17 @@ FIGURE_H      = 184
 SOP_WAITSNAP  = 12              ; script: waitsnap WORD [ms] (the pad's snapped target text starts with WORD)
 MOVE_ECHO_MS  = 80              ; ui_move_echo: a pad cursor move is repeated once after this
 KEY_HOLD_MS   = 100             ; Esc-menu / menu keys are held this long (read on a later frame)
+ANVIL_LBL_BOX    = (TG_FIXED shl 24) or (1 shl 8) or 0Eh   ; ui_fixed labels of the anvil window
+ANVIL_LBL_OK     = (TG_FIXED shl 24) or (2 shl 8) or 0Eh
+ANVIL_LBL_CANCEL = (TG_FIXED shl 24) or (3 shl 8) or 0Eh
+ANVIL_BOX_X0  = 120             ; the anvil's item box: screen pixels, the same at 640x480
+ANVIL_BOX_X1  = 210             ; and 800x600 (the ui_fixed row)
+ANVIL_BOX_Y0  = 102
+ANVIL_BOX_Y1  = 219
+ANVIL_BOX_X   = 165             ; ... its centre
+ANVIL_BOX_Y   = 160
+ANVIL_RETRY_MS = 250            ; ... and clicks the item's cell again this often
+ANVIL_STEP_MS = 1500            ; each step of B's return of the anvil's item waits this long at most
 ; the game's gold dialog ("How much gold would you like to drop / deposit / withdraw?"):
 ; the opener places its controls at fixed screen points, the same in every patch and at
 ; 640x480 and 800x600 (x = left, y = bottom; measured in game)

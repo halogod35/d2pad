@@ -247,6 +247,101 @@ ui_release_all:
         ret
 
 ; ---------------------------------------------------------------------------
+; The anvil (UI slot 0Eh): Charsi's Imbue and Larzuk's Add Sockets. An item
+; put on it stays there until OK (the game imbues / sockets it and puts it back
+; in the inventory) or the window closes: Esc and the window's own Cancel close
+; it and leave the item ON THE CURSOR in the world, where the next click would
+; drop it. So B (and A on Cancel) first takes the item back to the inventory
+; cell it came from - a click on the anvil's box (the item comes to the
+; cursor), a click on its old cell - and then closes the window with Esc.
+; B with the item on the cursor (taken off the anvil by hand) returns it to its
+; inventory cell, not to the anvil. An item whose cell is not known (it came to
+; the cursor some other way) is left for the player: B then closes as before.
+; anvil_b (ebx = D2Client) -> eax = 1 if B was used for the anvil's item
+anvil_b:
+        xor     eax, eax
+pv      cmp     dword [ebx+D2C_UITABLE+0Eh*4], 0
+        je      .r
+        cmp     [m_anv_ph], 0
+        jne     .busy
+        mov     ecx, [m_anv_item]
+        test    ecx, ecx
+        jz      .r
+        cmp     [m_anv_ok], 0
+        je      .r
+        cmp     [m_ci], 0
+        je      .take
+        cmp     [m_ci], ecx                     ; on the cursor: straight back to its cell
+        jne     .r
+        stdcall ev, fmt_ev_anv_ret, ecx, [m_anv_ox], [m_anv_oy], 0, 0, 0
+        stdcall cursor_to, [m_anv_ox], [m_anv_oy]
+        mov     [m_snap], 0
+        stdcall click, 0, 0
+        mov     [m_anv_item], 0
+        mov     eax, 1
+        ret
+  .take:
+        stdcall ev, fmt_ev_anv_take, ecx, [m_anv_ox], [m_anv_oy], 0, 0, 0
+        stdcall cursor_to, ANVIL_BOX_X, ANVIL_BOX_Y  ; the anvil's box
+        mov     [m_snap], 0
+        stdcall click, 0, 0
+        mov     [m_anv_ph], 1
+        mov     eax, [m_now]
+        mov     [m_anv_t], eax
+  .busy:
+        mov     eax, 1
+  .r:   ret
+
+; anvil_tick (ebx = D2Client): every UI tick - the steps of anvil_b's return
+anvil_tick:
+pv      cmp     dword [ebx+D2C_UITABLE+0Eh*4], 0
+        jne     @f
+        mov     [m_anv_item], 0                 ; closed (OK, Esc, Cancel): nothing on it
+        mov     [m_anv_ph], 0
+        ret
+    @@: cmp     [m_anv_ph], 0
+        je      .r
+        mov     eax, [m_now]
+        sub     eax, [m_anv_t]
+        cmp     eax, ANVIL_STEP_MS
+        ja      .tmo
+        mov     ecx, [m_anv_item]
+        cmp     [m_anv_ph], 1
+        jne     .ph2
+        cmp     [m_ci], ecx                     ; the item came off the anvil: to its cell
+        jne     .r
+        mov     [m_anv_ph], 2
+        mov     eax, [m_now]
+        mov     [m_anv_t], eax
+        sub     eax, ANVIL_RETRY_MS             ; first click on the next step
+        mov     [m_anv_rt], eax
+        ret
+  .ph2: cmp     [m_ci], 0                       ; in the inventory again: close
+        je      .back
+        ; the game takes the click only once the server has confirmed the
+        ; pick-up (seen in game: a click 2 ticks later was ignored), so it is
+        ; repeated every ANVIL_RETRY_MS until the item is down
+        mov     eax, [m_now]
+        sub     eax, [m_anv_rt]
+        cmp     eax, ANVIL_RETRY_MS
+        jb      .r
+        mov     eax, [m_now]
+        mov     [m_anv_rt], eax
+        stdcall cursor_to, [m_anv_ox], [m_anv_oy]
+        mov     [m_snap], 0
+        stdcall click, 0, 0
+        ret
+  .back:
+        stdcall ev, fmt_ev_anv_done, ecx, [m_anv_ox], [m_anv_oy], 0, 0, 0
+        mov     [m_anv_ph], 0
+        mov     [m_anv_item], 0
+        call    real_esc
+  .r:   ret
+  .tmo: stdcall ev, fmt_ev_anv_tmo, [m_anv_ph], [m_anv_item], [m_ci], 0, 0, 0
+        mov     [m_anv_ph], 0
+        ret
+
+; ---------------------------------------------------------------------------
 ; ui_handle: every in-game tick while m_ui_active.
 ui_handle:
         cmp     [m_ui_active], 0
@@ -274,6 +369,7 @@ pv      mov     ecx, [ebx+D2C_MOUSEY]
   .cur_ok:
         call    ui_move_echo                    ; 2nd WM_MOUSEMOVE after a pad move
         call    ui_cursor_item
+        call    anvil_tick                      ; B's return of the anvil's item
         call    build_targets
         call    ui_wp_default                   ; waypoint panel opens on the rows
         call    gold_dlg_watch                  ; the game's gold amount dialog
@@ -793,7 +889,7 @@ ui_turbo_filter:
 ; No click is ever sent while the shop's trade state is busy (its own left-click
 ; handler +9BED0 ignores those, its Esc handler +972D0 too). No answer within
 ; CP_TIMEOUT_MS: logged, clicks allowed again.
-cp_panels:      ; -> eax = 1 shop/trade, 2 stash/cube, 0 none (ebx = D2Client)
+cp_panels:      ; -> eax = 1 shop/trade, 2 stash/cube/anvil, 0 none (ebx = D2Client)
         mov     eax, 1
 pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         jne     .r
@@ -803,6 +899,8 @@ pv      cmp     dword [ebx+D2C_UITABLE+17h*4], 0
 pv      cmp     dword [ebx+D2C_UITABLE+19h*4], 0
         jne     .r
 pv      cmp     dword [ebx+D2C_UITABLE+1Ah*4], 0
+        jne     .r
+pv      cmp     dword [ebx+D2C_UITABLE+0Eh*4], 0
         jne     .r
         xor     eax, eax
   .r:   ret
@@ -985,10 +1083,68 @@ pv      stdcall ev, fmt_ev_ciuse, eax, [eax+UNIT_TXT], [ebx+D2C_CURSORMODE], 0, 
         mov     eax, [m_click_y]
         mov     [m_origin_y], eax
         mov     [m_origin_ok], 1
+        ; the item's own target (last tick's list) gives its cells: put it back at
+        ; their centre, not at the click point - a 2-wide item clicked left of its
+        ; centre went back one column to the left and swapped with the item there
+        push    esi
+        mov     eax, [m_ci]
+        xor     ecx, ecx
+  .ot:  cmp     ecx, [tg_n]
+        jae     .otx
+        mov     esi, ecx
+        shl     esi, 5
+        add     esi, tg_buf
+        cmp     [esi+28], eax
+        jne     .otn
+        mov     edx, [esi]
+        add     edx, [esi+8]
+        sar     edx, 1
+        mov     [m_origin_x], edx
+        mov     edx, [esi+4]
+        add     edx, [esi+12]
+        sar     edx, 1
+        mov     [m_origin_y], edx
+        jmp     .otx
+  .otn: inc     ecx
+        jmp     .ot
+  .otx: pop     esi
   .log: mov     eax, [m_ci]
         stdcall ev, fmt_ev_ci, eax, [eax+UNIT_TXT], [m_ci_w], [m_ci_h], [m_origin_ok], 0
         ret
   .none:
+        cmp     ecx, -1
+        je      .none2
+pv      cmp     dword [ebx+D2C_UITABLE+0Eh*4], 0 ; anvil: an item put on it is remembered
+        je      .none2                          ; with where it came from (anvil_b)
+        cmp     [m_anv_ph], 0
+        jne     .none2                          ; (our own return, not a placement)
+        push    ecx                             ; only a click on the anvil's box
+        mov     ecx, [m_click_x]                ; places it there (not a return to
+        cmp     ecx, ANVIL_BOX_X0               ; the inventory with the window open)
+        jl      .notbox
+        cmp     ecx, ANVIL_BOX_X1
+        jg      .notbox
+        mov     ecx, [m_click_y]
+        cmp     ecx, ANVIL_BOX_Y0
+        jl      .notbox
+        cmp     ecx, ANVIL_BOX_Y1
+        jg      .notbox
+        pop     ecx
+        mov     [m_anv_item], ecx
+        push    ecx edi                         ; the next step is OK: the cursor goes there
+        mov     edi, ANVIL_LBL_OK
+        call    snap_label
+        pop     edi ecx
+        mov     eax, [m_origin_ok]
+        mov     [m_anv_ok], eax
+        mov     eax, [m_origin_x]
+        mov     [m_anv_ox], eax
+        mov     eax, [m_origin_y]
+        mov     [m_anv_oy], eax
+        jmp     .none2
+  .notbox:
+        pop     ecx
+  .none2:
         mov     [m_origin_ok], 0
         cmp     ecx, -1
         je      .ret
@@ -1042,8 +1198,10 @@ build_targets:
         mov     [m_tg_ncomp], eax
         mov     [m_tg_nfixed], eax
         ; grids (+ their items) for the open panels. The inventory is also on
-        ; screen (UI slot 1 stays 0) with the stash, cube, vendor and trade.
+        ; screen (UI slot 1 stays 0) with the stash, cube, vendor, trade, and the
+        ; anvil (Charsi's Imbue / Larzuk's Add Sockets).
 pv      mov     eax, [ebx+D2C_UITABLE+01h*4]
+pv      or      eax, [ebx+D2C_UITABLE+0Eh*4]
 pv      or      eax, [ebx+D2C_UITABLE+19h*4]
 pv      or      eax, [ebx+D2C_UITABLE+1Ah*4]
 pv      or      eax, [ebx+D2C_UITABLE+0Ch*4]
@@ -1398,7 +1556,7 @@ add_comps:
 
 ; add_fixed: buttons/tabs/list entries from ui_fixed, relative to an anchor:
 ;   0 = right panel (player InvRect left/top), 1 = left panel (Big Bank InvRect
-;   left/top), 2 = screen centre top, 3 = HUD bottom centre.
+;   left/top), 2 = screen centre top, 3 = HUD bottom centre, 4 = screen pixels (the anvil window).
 ; Entry: db uislot, anchor, tabgroup, index / dw x0, y0, x1, y1 (12 bytes)
 add_fixed:
         push    esi edi ebp
@@ -1459,7 +1617,12 @@ pv      mov     edx, [ebx+D2C_SCREEN_H]
 
 ; anchor_xy: eax = anchor id -> eax = x, edx = y
 anchor_xy:
-        cmp     eax, 1
+        cmp     eax, 4                          ; 4 = screen pixels (the anvil window)
+        jne     @f
+        xor     eax, eax
+        xor     edx, edx
+        ret
+    @@: cmp     eax, 1
         je      .left
         cmp     eax, 2
         je      .ctop
@@ -1949,7 +2112,29 @@ ui_nav_input:
         ret
     @@: pop     edi
         xor     eax, eax
-  .nav: stdcall nav_move, eax
+  .nav: push    [m_snap]
+        stdcall nav_move, eax
+        pop     eax
+        ; anvil: D-pad from the inventory / equipment toward the window lands on
+        ; the item box first, not on OK / Cancel below it (the nearest in that
+        ; direction); OK and Cancel are below the box (Down from it)
+pv      cmp     dword [ebx+D2C_UITABLE+0Eh*4], 0
+        je      .ret
+        mov     ecx, eax                        ; the target we came from
+        and     ecx, 0FF0000FFh
+        cmp     ecx, (TG_FIXED shl 24) or 0Eh
+        je      .ret                            ; from the anvil's own targets: as is
+        mov     ecx, [m_snap]
+        cmp     ecx, ANVIL_LBL_OK
+        je      @f
+        cmp     ecx, ANVIL_LBL_CANCEL
+        jne     .ret
+    @@: push    edi
+        mov     edi, ANVIL_LBL_BOX
+        call    snap_label
+        pop     edi
+        jc      .ret
+        stdcall ev, fmt_ev_anv_box, eax, edx, 0, 0, 0, 0
   .ret: ret
 
 ; snap_label: edi = target label -> snap the cursor to that target, eax/edx =
@@ -2319,6 +2504,16 @@ ui_buttons:
     @@: call    click_pace_gate                 ; one shop/stash click in flight
         test    esi, BTN_A
         jz      .x
+        call    target_under_cursor             ; A on the anvil's Cancel = B there
+        cmp     eax, -1
+        je      @f
+        shl     eax, 5
+        cmp     dword [tg_buf+eax+24], ANVIL_LBL_CANCEL
+        jne     @f
+        call    anvil_b
+        test    eax, eax
+        jnz     .x
+    @@:
         cmp     [m_ci], 0
         je      .a_ok
         call    cursor_in_ui
@@ -2347,6 +2542,9 @@ pv      cmp     dword [ebx+D2C_UITABLE+0Ch*4], 0
         stdcall click, 0, VK_SHIFT
   .b:   test    esi, BTN_B
         jz      .lb
+        call    anvil_b                         ; the anvil's item goes back first
+        test    eax, eax
+        jnz     .lb
         cmp     [m_ciu], 0
         jne     .idcancel
         cmp     [m_ci], 0
@@ -2906,8 +3104,8 @@ end if
 ; tab n (ItemData page 0..3 of its store items), 0 if none / no vendor.
 vendor_tab_mask:
         push    ebx
+        call    find_trade_npc                  ; (uses edx)
         xor     edx, edx
-        call    find_trade_npc
         test    eax, eax
         jz      .r
         mov     eax, [eax+UNIT_INVENTORY]
@@ -3114,6 +3312,7 @@ pv      stdcall ev, fmt_ev_beltpop, eax, [ebx+D2C_BELTPOPUP], [ebx+D2C_UITABLE+1
 add_belt:
         mov     [m_belt_open], 0
 pv      mov     eax, [ebx+D2C_UITABLE+01h*4]
+pv      or      eax, [ebx+D2C_UITABLE+0Eh*4]
 pv      or      eax, [ebx+D2C_UITABLE+19h*4]
 pv      or      eax, [ebx+D2C_UITABLE+0Ch*4]
 pv      or      eax, [ebx+D2C_UITABLE+1Ah*4]

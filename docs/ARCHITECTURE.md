@@ -95,6 +95,8 @@ Each tick the target list is rebuilt from game data: inventory/stash/cube/vendor
 
 In the vendor, trade, stash, and cube, clicks are paced: one click, then wait for the game's answer (gold, cursor item, or the trade state `+11BC34` changes). While the trade state is 5 the game shows its Yes/No buy prompt, and the pad drives that prompt with the menu keys.
 
+The anvil window (UI slot 0Eh: Charsi's Imbue, Larzuk's Add Sockets) sits at fixed screen points at both resolutions (fixed-target anchor 4 = screen pixels). Its Esc and Cancel leave a placed item on the cursor, so B first clicks the box (the item comes back to the cursor) and then the item's old inventory cell (repeated until the server confirms), and only then sends Esc.
+
 The game's gold dialog (drop, deposit, withdraw) sets no UI slot; d2pad sees it by its number edit control (`D2C_GOLD_EDIT`, checked against the control's vtable) and then drives only the dialog: the amount is set through the edit's own set-value call (vtable `+38h`, as the game's arrow buttons do) plus the amount variable, and A / B click the dialog's OK / Cancel. The dialog sits at fixed screen points (OK at 250, 287 bottom-left) at both resolutions and on every patch.
 
 ## 7. Item labels (LB + right stick)
@@ -149,7 +151,7 @@ The first log lines name the result:
 ```
 d2pad 1.2.1 for 1.13c, 1.13d, 1.14d (release build 2026-12-08) loaded: game patch 1.13d (module …, log …\d2pad.log)
 patch: d2pad supports 1.13c, 1.13d, 1.14d; Game.exe file version 1.0.13.64 = 1.13d
-patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (420 patch values set)
+patch: game patch 1.13d: the loaded game DLLs match (PE timestamp + image size) - d2pad active (427 patch values set)
 ```
 
 When no row matches, the worker logs the closest mismatch and one clear line, and ends: no movie hook, no subclass, no tick, no IAT or cursor patch, no reads of game data, and the sentinels stay where they are (that code never runs). The proxy exports keep forwarding to `ijl11o.dll`.

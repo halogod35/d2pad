@@ -32,7 +32,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 - An F-key whose skill is an **aura or passive is only selected**, never cast (a Paladin aura stays on).
 - An F-key casts with the hand you assigned it to, exactly like the keyboard F-key.
 
-## UI mode (inventory, stash, cube, vendor, waypoint, character, skill tree, merc, quest log)
+## UI mode (inventory, stash, cube, vendor, waypoint, character, skill tree, merc, quest log, Charsi's Imbue and Larzuk's Add Sockets)
 
 | Input | Action |
 |---|---|
@@ -53,6 +53,7 @@ All world-mode buttons can be remapped in `d2pad.ini` `[Bindings]` ([CONFIG.md](
 - **Identify.** X on a Tome or Scroll of Identify brings up the game's identify cursor. The D-pad then moves it over the items as usual (every row, the top row included) and **A** identifies the item under it. **B** ends the identify cursor without using it (d2pad right-clicks the empty inventory background, so nothing under the cursor is used), Y does nothing meanwhile. If the panel is closed with the identify cursor still up, the first walk, cast, or interact in the world ends it, as a map click does.
 - **Horadric Cube:** the grid, the **Transmute** button (D-pad down from the grid), and the **close** button are targets; Y moves items between the cube and the inventory. The mercenary screen's close button is a target too.
 - The waypoint panel opens with the cursor on your current area's row.
+- **Charsi's Imbue and Larzuk's Add Sockets** (NPC menu, D-pad + A). The window, the inventory, and the belt are targets. The cursor order is: the item in the inventory, the window's item box (the D-pad comes to the window at the box, never straight to the buttons), then the axe (Imbue / Add Sockets) and then Cancel, both below the box. **A** on the box puts the held item there, and the cursor moves to the axe at once, so a second **A** imbues or sockets the item. **B** with the item on the anvil takes it back to the inventory cell it came from and closes the window. The game's own Esc and Cancel would leave it on the cursor; **A on Cancel** does the same as B. B with the item on the cursor returns it to its cell and keeps the window open.
 - **Gold buttons.** The inventory's gold button (drop; with the stash open: deposit) and the stash's Withdraw button are targets.
 
 **The gold dialog** ("How much gold would you like to drop / deposit / withdraw?"). While it is open the pad only drives it:
