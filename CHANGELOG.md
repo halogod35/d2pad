@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## 1.2.2 (2026-12-13)
 
-Planned as **1.2.2** (not released yet). Development builds are labelled `1.2.2-dev`.
+Gold amounts, player trade, the Imbue / Add Sockets window, and long character lists with the pad, plus fixes from playing 1.2.1 in Act V.
 
 - **Gold amounts with the pad (new).** The game's gold dialog ("How much gold would you like to drop / deposit / withdraw?") is driven by the pad while it is open: D-pad Left / Right picks the step (1, 10, 100, 1,000, 10,000, or 100,000; it starts at the largest step that is not above the most you can move, and the cursor points at that digit), Up / Down add or subtract one step (held: repeats, faster after 1.5 s and 3 s), clamped to 0 and the game's own limit (your gold for drop and deposit, the stash's gold for withdraw). X = half, Y = all, A = OK, B = Cancel. d2pad sets the amount exactly as the game's own arrows do (the dialog's number edit and the amount it sends), so the number shown is the amount that moves. Four new patch values (`D2C_GOLD_ACTION`, `D2C_GOLD_EDIT`, `D2C_GOLD_AMOUNT`, `D2C_GOLD_EDIT_VT`; 1.13c D2Client +FAD5C / +FAD68 / +11BBB0, 1.13d +11C86C / +11C878 / +11D568, 1.14d Game.exe 7A279C / 7A27A8 / 7A2A68); d2pad checks the edit control's vtable before every call. Log lines `gold: the game's gold dialog is open …`, `gold: step …`, `gold: dialog closed (A = OK) …`.
 - **Player-to-player trade works with the pad.** In town, A on another player now asks that player to trade (before, other players were never interact targets, so A cast the left skill). In the trade window, your own offer grid ('Trade Page 2' from inventory.txt), the inventory's gold button (the gold you offer), Accept, and Cancel are targets, and clicks are paced as in the stash (the shop's busy rule kept every click held, because the trade window keeps the trade state at 11). Tested on 1.13c, 1.13d, and 1.14d over TCP/IP on one PC: request, cancel the request with B, accept, items and gold in, both Accept, a completed trade (the items and gold moved correctly on both sides), and a trade ended with B (the item came back).
